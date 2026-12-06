@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useHashTab } from "@/hooks/use-hash-tab";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { usePermission } from "@/hooks/use-permission";
 import { P } from "@/lib/permissions";
@@ -67,31 +68,19 @@ function CashBookTab({ defaultAccountId }: { defaultAccountId: string }) {
   );
 }
 
-const TABS = ["ledgers", "approvals", "funding", "cash-book", "reconciliation", "accounts"];
-
-/** The tab named in the address (#approvals), so links such as notifications can open one. */
-function useHashTab(fallback: string) {
-  const [tab, setTab] = useState(fallback);
-  useEffect(() => {
-    const read = () => {
-      const name = window.location.hash.slice(1);
-      if (TABS.includes(name)) setTab(name);
-    };
-    read();
-    window.addEventListener("hashchange", read);
-    return () => window.removeEventListener("hashchange", read);
-  }, []);
-  const change = (name: string) => {
-    setTab(name);
-    window.history.replaceState(null, "", `#${name}`);
-  };
-  return [tab, change] as const;
-}
+const TABS = [
+  "ledgers",
+  "approvals",
+  "funding",
+  "cash-book",
+  "reconciliation",
+  "accounts",
+] as const;
 
 export default function Trust() {
   const { has } = usePermission();
   const defaultAccountId = useDefaultAccountId();
-  const [tab, setTab] = useHashTab("ledgers");
+  const [tab, setTab] = useHashTab(TABS, "ledgers");
 
   return (
     <div>
@@ -106,7 +95,7 @@ export default function Trust() {
         from the firm&apos;s own and reconciled against the bank.
       </p>
 
-      <Tabs value={tab} onValueChange={(v) => setTab(v as string)} className="mt-8">
+      <Tabs value={tab} onValueChange={(v) => setTab(v as (typeof TABS)[number])} className="mt-8">
         <TabsList variant="line">
           <TabsTrigger value="ledgers">Client ledgers</TabsTrigger>
           <TabsTrigger value="approvals">Approvals</TabsTrigger>

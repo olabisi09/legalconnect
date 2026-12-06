@@ -11,6 +11,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useInvoices } from "@/hooks/features/use-billing";
 import { useDebounce } from "@/hooks/use-debounce";
 import { usePermission } from "@/hooks/use-permission";
+import { useHashTab } from "@/hooks/use-hash-tab";
 import { P } from "@/lib/permissions";
 import { CasePicker } from "@/app/(dashboard)/hearings/_components/case-picker";
 import {
@@ -36,7 +37,14 @@ const SORT_OPTIONS: { value: string; label: string }[] = [
   { value: "invoiceNumber:asc", label: "Invoice number" },
 ];
 
-function InvoicesTab() {
+function InvoicesTab({
+  selectedInvoiceId,
+  onSelectInvoice,
+}: {
+  /** The open invoice; set from the page so #invoice-<id> links can open one. */
+  selectedInvoiceId: string | null;
+  onSelectInvoice: (id: string | null) => void;
+}) {
   const [pageNumber, setPageNumber] = useState(0);
   const [pageSize, setPageSize] = useState(20);
   const [search, setSearch] = useState("");
@@ -47,9 +55,7 @@ function InvoicesTab() {
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [generateOpen, setGenerateOpen] = useState(false);
-  const [selectedInvoiceId, setSelectedInvoiceId] = useState<string | null>(
-    null,
-  );
+  const setSelectedInvoiceId = onSelectInvoice;
   const { has } = usePermission();
 
   const debouncedSearch = useDebounce(search);
@@ -197,7 +203,25 @@ function InvoicesTab() {
   );
 }
 
+const TABS = ["invoices", "credit-notes", "write-offs", "settings"] as const;
+
 export default function Billing() {
+  const [selectedInvoiceId, setSelectedInvoiceId] = useState<string | null>(null);
+  // #invoice-<id> (e.g. from an "Invoice waiting for approval" notice) opens that invoice.
+  const [tab, setTab] = useHashTab(TABS, "invoices", (hash) => {
+    if (hash.startsWith("invoice-")) {
+      setSelectedInvoiceId(hash.slice("invoice-".length));
+      return "invoices";
+    }
+  });
+  const selectInvoice = (id: string | null) => {
+    setSelectedInvoiceId(id);
+    // Closing the drawer leaves the address on the tab, so a reload doesn't reopen it.
+    if (!id && window.location.hash.startsWith("#invoice-")) {
+      window.history.replaceState(null, "", "#invoices");
+    }
+  };
+
   return (
     <div>
       <p className="font-plexmono text-[11px] font-semibold uppercase tracking-[0.14em] text-primary">
@@ -211,7 +235,11 @@ export default function Billing() {
         each tied back to its case.
       </p>
 
-      <Tabs defaultValue="invoices" className="mt-8">
+      <Tabs
+        value={tab}
+        onValueChange={(v) => setTab(v as (typeof TABS)[number])}
+        className="mt-8"
+      >
         <TabsList variant="line">
           <TabsTrigger value="invoices">Invoices</TabsTrigger>
           <TabsTrigger value="credit-notes">Credit notes</TabsTrigger>
@@ -219,7 +247,10 @@ export default function Billing() {
           <TabsTrigger value="settings">Settings</TabsTrigger>
         </TabsList>
         <TabsContent value="invoices" className="mt-4">
-          <InvoicesTab />
+          <InvoicesTab
+            selectedInvoiceId={selectedInvoiceId}
+            onSelectInvoice={selectInvoice}
+          />
         </TabsContent>
         <TabsContent value="credit-notes" className="mt-4">
           <CreditNotesTab />

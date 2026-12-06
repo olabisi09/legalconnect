@@ -42,6 +42,8 @@ import {
   useVoidInvoice,
   useWriteOffs,
 } from "@/hooks/features/use-billing";
+import { usePermission } from "@/hooks/use-permission";
+import { P } from "@/lib/permissions";
 import {
   formatCalendarDate,
   formatDateTimeString,
@@ -432,6 +434,9 @@ export function InvoiceDrawer({
   showCaseLink?: boolean;
 }) {
   const { data: invoice, isLoading } = useInvoiceDetails(id ?? "");
+  // Finance can see every invoice but can't open cases (no CASE:READ); don't link them to a 403.
+  const { has } = usePermission();
+  const linkCase = showCaseLink && has(P.CASE_READ);
   // An invoice rarely has more than a handful of write-offs; 50 covers it.
   const { data: writeOffPage } = useWriteOffs(
     { invoiceId: id ?? undefined, size: 50 },
@@ -547,7 +552,7 @@ export function InvoiceDrawer({
                   <LedgerRow
                     label="Case"
                     value={
-                      showCaseLink ? (
+                      linkCase ? (
                         <Link
                           href={`/cases/${invoice.caseId}`}
                           className="underline-offset-2 hover:underline"

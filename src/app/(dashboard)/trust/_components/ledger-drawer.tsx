@@ -23,6 +23,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useCloseTrustLedger, useTrustLedger } from "@/hooks/features/use-trust";
+import { usePermission } from "@/hooks/use-permission";
+import { P } from "@/lib/permissions";
 import { formatCalendarDate, formatMoney } from "@/lib/formatter";
 import { ConfirmDialog } from "@/app/(dashboard)/billing/_components/invoice-dialogs";
 import type { TrustLedgerAction } from "@/types/trust";
@@ -109,6 +111,9 @@ export function LedgerDrawer({
   showCaseLink?: boolean;
 }) {
   const { data: ledger, isLoading } = useTrustLedger(ledgerId ?? "");
+  // Finance sees every ledger but can't open cases (no CASE:READ); don't link them to a 403.
+  const { has } = usePermission();
+  const linkCase = showCaseLink && has(P.CASE_READ);
   const [dialog, setDialog] = useState<DialogKey>(null);
   const close = useCloseTrustLedger();
   const actions = new Set(ledger?.availableActions ?? []);
@@ -135,7 +140,7 @@ export function LedgerDrawer({
                 <DrawerDescription className="flex flex-wrap items-center gap-2 pt-1">
                   {ledger.closedAt ? <ClosedBadge /> : null}
                   {ledger.caseId ? (
-                    showCaseLink ? (
+                    linkCase ? (
                       <Link
                         href={`/cases/${ledger.caseId}`}
                         className="text-[12.5px] underline-offset-2 hover:underline"

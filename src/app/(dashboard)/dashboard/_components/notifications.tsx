@@ -29,9 +29,16 @@ import { formatRelativeTime } from "@/lib/formatter";
 import { useRouter } from "next/navigation";
 
 /** Where a notification about a given kind of record should take you, if anywhere. */
-const RESOURCE_LINKS: Record<string, string> = {
-  TRUST_PAYMENT_APPROVAL: "/trust#approvals",
-  TRUST_HOLD: "/trust#approvals",
+const linkFor = (n: Notification): string | null => {
+  switch (n.resourceType) {
+    case "INVOICE":
+      return n.resourceId ? `/billing#invoice-${n.resourceId}` : "/billing";
+    case "TRUST_PAYMENT_APPROVAL":
+    case "TRUST_HOLD":
+      return "/trust#approvals";
+    default:
+      return null;
+  }
 };
 
 export function Notifications() {
@@ -102,7 +109,7 @@ export function Notifications() {
                   onClick={() => {
                     if (!notification.isRead)
                       markAsRead.mutate(notification.id);
-                    const href = RESOURCE_LINKS[notification.resourceType];
+                    const href = linkFor(notification);
                     if (href) {
                       setOpen(false);
                       router.push(href);
