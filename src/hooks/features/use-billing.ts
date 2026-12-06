@@ -244,6 +244,26 @@ export const useSaveBillingProfile = () => {
   });
 };
 
+export const useUserRates = (enabled = true) =>
+  useQuery({
+    queryKey: [BILLING_PROFILE_QUERY_KEY, "user-rates"],
+    queryFn: billingSettingsAPI.getUserRates,
+    enabled,
+  });
+
+export const useSetUserRate = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: billingSettingsAPI.setUserRate,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [BILLING_PROFILE_QUERY_KEY] });
+      // A person's rate changes what their unpriced time would bill at.
+      queryClient.invalidateQueries({ queryKey: ["work"] });
+      queryClient.invalidateQueries({ queryKey: ["unbilled-work"] });
+    },
+  });
+};
+
 export const useCaseBillingPolicy = (caseId: string) => {
   return useQuery({
     queryKey: [CASE_POLICY_QUERY_KEY, caseId],

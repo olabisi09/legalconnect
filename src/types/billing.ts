@@ -297,6 +297,17 @@ export interface BillingProfile {
   invoiceEmailMessage: string | null;
   numberingScheme: string | null;
   automaticReminders: boolean | null;
+  /** Lets the firm set an hourly rate per person, between the case's and the firm's. */
+  userRatesEnabled: boolean | null;
+  updatedAt: string | null;
+}
+
+/** A person's own hourly rate; only people with one set are listed by the backend. */
+export interface UserRate {
+  userId: string;
+  userName: string | null;
+  hourlyRate: number | null;
+  currency: string | null;
   updatedAt: string | null;
 }
 

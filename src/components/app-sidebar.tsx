@@ -92,7 +92,8 @@ const firmNav = [
     title: "Audit Logs",
     href: "/audit-logs",
     icon: RiScrollToBottomLine,
-    permission: P.REPORTING_READ,
+    // Same rule as the backend's firm audit log (AuthExpressions.ADMIN): firm admins only.
+    permission: P.ORGANIZATION_USER_INVITE,
   },
   {
     title: "Organizations",

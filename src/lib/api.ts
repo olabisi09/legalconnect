@@ -63,6 +63,7 @@ import {
   ExpensePayload,
   TimeEntry,
   TimeEntryPayload,
+  TimeByUser,
   TimeSummary,
   WorkParams,
 } from "@/types/time";
@@ -110,6 +111,7 @@ import {
   RecordPaymentPayload,
   UnbilledWork,
   UpdateInvoicePayload,
+  UserRate,
   WriteOff,
   WriteOffParams,
   WriteOffPayload,
@@ -806,6 +808,13 @@ export const billingSettingsAPI = {
         if (error?.response?.status === 404) return null;
         throw error;
       }),
+  getUserRates: async () =>
+    await apiClient.get<ApiResponse<UserRate[]>>("/billing/user-rates").then(unwrap),
+  /** null removes the person's rate. */
+  setUserRate: async ({ userId, hourlyRate }: { userId: string; hourlyRate: number | null }) =>
+    await apiClient
+      .put<ApiResponse<UserRate>>(`/billing/user-rates/${userId}`, { hourlyRate })
+      .then(unwrap),
   saveCasePolicy: async (payload: CaseBillingPolicyPayload) =>
     await apiClient
       .post<ApiResponse<CaseBillingPolicy>>("/case-billing-policies", payload)
@@ -1090,6 +1099,18 @@ export const trustAPI = {
 };
 
 export const timeAPI = {
+  /** Firm-wide for admins and finance; the user's own cases for everyone else. */
+  getAll: async (params?: WorkParams) =>
+    await apiClient
+      .get<ApiResponse<PagedResponse<TimeEntry>>>("/time-entries", {
+        params,
+        paramsSerializer: repeatParams,
+      })
+      .then(unwrap),
+  getByUser: async (params?: { from?: string; to?: string }) =>
+    await apiClient
+      .get<ApiResponse<TimeByUser[]>>("/time-entries/summary/by-user", { params })
+      .then(unwrap),
   getMine: async (params?: WorkParams) =>
     await apiClient
       .get<ApiResponse<PagedResponse<TimeEntry>>>("/time-entries/mine", {
@@ -1142,6 +1163,13 @@ export const timeAPI = {
 };
 
 export const expenseAPI = {
+  getAll: async (params?: WorkParams) =>
+    await apiClient
+      .get<ApiResponse<PagedResponse<Expense>>>("/expenses", {
+        params,
+        paramsSerializer: repeatParams,
+      })
+      .then(unwrap),
   getMine: async (params?: WorkParams) =>
     await apiClient
       .get<ApiResponse<PagedResponse<Expense>>>("/expenses/mine", {

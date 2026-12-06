@@ -76,12 +76,35 @@ export const useSubmitTime = () => useWorkMutation(timeAPI.submit);
 export const useApproveTime = () => useWorkMutation(timeAPI.approve);
 export const useRejectTime = () => useWorkMutation(timeAPI.reject);
 
+export const useAllTime = (params?: WorkParams, enabled = true) =>
+  useQuery({
+    queryKey: [WORK, "time", "all", params],
+    queryFn: () => timeAPI.getAll(params),
+    enabled,
+    ...LIVE,
+  });
+
+export const useTimeByUser = (params?: { from?: string; to?: string }) =>
+  useQuery({
+    queryKey: [WORK, "time", "by-user", params],
+    queryFn: () => timeAPI.getByUser(params),
+    ...LIVE,
+  });
+
 // ─── Expenses ──────────────────────────────────────────────────────────────
 
 export const useMyExpenses = (params?: WorkParams, enabled = true) =>
   useQuery({
     queryKey: [WORK, "expenses", "mine", params],
     queryFn: () => expenseAPI.getMine(params),
+    enabled,
+    ...LIVE,
+  });
+
+export const useAllExpenses = (params?: WorkParams, enabled = true) =>
+  useQuery({
+    queryKey: [WORK, "expenses", "all", params],
+    queryFn: () => expenseAPI.getAll(params),
     enabled,
     ...LIVE,
   });

@@ -18,6 +18,7 @@ import { usePermission } from "@/hooks/use-permission";
 import { P } from "@/lib/permissions";
 import { formatDateTimeString } from "@/lib/formatter";
 import type { BillingProfile, BillingProfilePayload } from "@/types/billing";
+import { UserRates } from "./user-rates";
 
 /** Text field holding an optional number within [min, max]; empty means "not set". */
 const optionalNumber = (
@@ -54,6 +55,7 @@ const settingsSchema = z.object({
   defaultTaxJurisdiction: z.string().trim().max(100, "Up to 100 characters"),
   invoicePrefix: z.string().trim().max(10, "Up to 10 characters"),
   automaticReminders: z.boolean(),
+  userRatesEnabled: z.boolean(),
   reminderBeforeDueDays: optionalNumber(0, 365, "Between 0 and 365 days", {
     integer: true,
   }),
@@ -79,6 +81,7 @@ const toValues = (p: BillingProfile | null | undefined): SettingsValues => ({
   defaultTaxJurisdiction: str(p?.defaultTaxJurisdiction),
   invoicePrefix: str(p?.invoicePrefix),
   automaticReminders: p?.automaticReminders ?? false,
+  userRatesEnabled: p?.userRatesEnabled ?? false,
   reminderBeforeDueDays: str(p?.reminderBeforeDueDays),
   reminderAfterDueDays: str(p?.reminderAfterDueDays),
   invoiceFooter: str(p?.invoiceFooter),
@@ -98,6 +101,7 @@ const toPayload = (v: SettingsValues): BillingProfilePayload => ({
   defaultTaxJurisdiction: text(v.defaultTaxJurisdiction),
   invoicePrefix: text(v.invoicePrefix),
   automaticReminders: v.automaticReminders,
+  userRatesEnabled: v.userRatesEnabled,
   reminderBeforeDueDays: num(v.reminderBeforeDueDays),
   reminderAfterDueDays: num(v.reminderAfterDueDays),
   invoiceFooter: text(v.invoiceFooter),
@@ -202,6 +206,16 @@ export function BillingSettings() {
               step="0.01"
               placeholder="Used when time has no rate"
             />
+            <div className="sm:col-span-2">
+              <FormCheckbox
+                name="userRatesEnabled"
+                label="Set an hourly rate for each person"
+              />
+              <p className="mt-1 text-xs text-muted-foreground">
+                Time is priced by the entry&apos;s own rate, then the case&apos;s,
+                then the person&apos;s, then the firm&apos;s default above.
+              </p>
+            </div>
           </Section>
 
           <Section
@@ -303,6 +317,9 @@ export function BillingSettings() {
           ) : null}
         </div>
       </form>
+      {profile?.userRatesEnabled && canEdit ? (
+        <UserRates currency={profile.defaultCurrency} />
+      ) : null}
     </FormProvider>
   );
 }

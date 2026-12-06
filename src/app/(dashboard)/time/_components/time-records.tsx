@@ -13,6 +13,8 @@ import { CasePicker } from "@/app/(dashboard)/hearings/_components/case-picker";
 import { ConfirmDialog } from "@/app/(dashboard)/billing/_components/invoice-dialogs";
 import { NoteDialog } from "@/app/(dashboard)/trust/_components/trust-dialogs";
 import {
+  useAllExpenses,
+  useAllTime,
   useApproveExpense,
   useApproveTime,
   useCaseExpenses,
@@ -46,7 +48,9 @@ import { ExpenseDialog, TimeDialog } from "./time-dialogs";
 export type WorkScope =
   | { kind: "mine" }
   | { kind: "approvals" }
-  | { kind: "case"; caseId: string };
+  | { kind: "case"; caseId: string }
+  /** Firm-wide for admins and finance (their cases for others), optionally one person's. */
+  | { kind: "firm"; userId?: string; unpricedOnly?: boolean };
 
 const POSITIVE = "bg-lc-ledger-pale text-lc-ledger";
 const NEGATIVE = "bg-lc-stamp/12 text-lc-stamp";
@@ -262,6 +266,13 @@ function StatusCell({ record }: { record: TimeEntry | Expense }) {
 
 // ─── Columns ───────────────────────────────────────────────────────────────
 
+/** Where the rate came from, when it isn't the entry's own. */
+const RATE_SOURCE_NOTE: Partial<Record<TimeEntry["rateSource"], string>> = {
+  CASE_POLICY: " · case rate",
+  USER_DEFAULT: " · person's rate",
+  FIRM_DEFAULT: " · firm rate",
+};
+
 function timeColumns(
   scope: WorkScope,
   onEdit: (e: TimeEntry) => void,
@@ -303,7 +314,7 @@ function timeColumns(
             <Mono>{formatMoney(t.effectiveAmount, t.currency)}</Mono>
             <span className="font-plexmono text-[11px] text-muted-foreground">
               {formatMoney(t.effectiveRate, t.currency)}/h
-              {t.rateSource === "CASE_POLICY" ? " · case rate" : t.rateSource === "FIRM_DEFAULT" ? " · firm rate" : ""}
+              {RATE_SOURCE_NOTE[t.rateSource] ?? ""}
             </span>
           </p>
         );
@@ -454,7 +465,9 @@ function useWorkFilters(scope: WorkScope) {
     "entryDate" | "amount",
     "asc" | "desc",
   ];
+  const firm = scope.kind === "firm" ? scope : null;
   const params: WorkParams = {
+    userId: firm?.userId,
     status: scope.kind !== "approvals" && statuses.length ? (statuses as WorkStatus[]) : undefined,
     caseId: scope.kind === "case" ? undefined : caseId || undefined,
     from: from || undefined,
@@ -528,8 +541,21 @@ export function TimeTable({
   const mine = useMyTime(params, scope.kind === "mine");
   const awaiting = useTimeAwaitingApproval(params, scope.kind === "approvals");
   const onCase = useCaseTime({ ...params, caseId: scope.kind === "case" ? scope.caseId : "" });
+  const all = useAllTime(
+    {
+      ...params,
+      rateSource: scope.kind === "firm" && scope.unpricedOnly ? ["NONE"] : undefined,
+    },
+    scope.kind === "firm",
+  );
   const { data, isLoading } =
-    scope.kind === "mine" ? mine : scope.kind === "approvals" ? awaiting : onCase;
+    scope.kind === "mine"
+      ? mine
+      : scope.kind === "approvals"
+        ? awaiting
+        : scope.kind === "firm"
+          ? all
+          : onCase;
 
   return (
     <div className="grid gap-3">
@@ -572,8 +598,15 @@ export function ExpenseTable({
   const mine = useMyExpenses(params, scope.kind === "mine");
   const awaiting = useExpensesAwaitingApproval(params, scope.kind === "approvals");
   const onCase = useCaseExpenses({ ...params, caseId: scope.kind === "case" ? scope.caseId : "" });
+  const all = useAllExpenses(params, scope.kind === "firm");
   const { data, isLoading } =
-    scope.kind === "mine" ? mine : scope.kind === "approvals" ? awaiting : onCase;
+    scope.kind === "mine"
+      ? mine
+      : scope.kind === "approvals"
+        ? awaiting
+        : scope.kind === "firm"
+          ? all
+          : onCase;
 
   return (
     <div className="grid gap-3">

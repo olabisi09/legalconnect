@@ -10,8 +10,10 @@ import { P } from "@/lib/permissions";
 import { ExpenseDialog, TimeDialog } from "./_components/time-dialogs";
 import { ExpenseTable, TimeTable } from "./_components/time-records";
 import { TimeSummary } from "./_components/time-summary";
+import { TeamTab } from "./_components/team-tab";
+import { useTimeSummary } from "@/hooks/features/use-time";
 
-const TABS = ["my-time", "my-expenses", "approvals"] as const;
+const TABS = ["my-time", "my-expenses", "approvals", "team"] as const;
 
 function SectionHeading({ title, description }: { title: string; description: string }) {
   return (
@@ -29,6 +31,10 @@ export default function TimeAndExpenses() {
   const [expenseOpen, setExpenseOpen] = useState(false);
   const canLog = has(P.TIME_CREATE);
   const canApprove = has(P.TIME_APPROVE);
+  // Admins and finance read the whole firm's time; approvers see their cases'.
+  const canSeeTeam =
+    canApprove || has(P.ORGANIZATION_BILLING_READ) || has(P.ORGANIZATION_USER_INVITE);
+  const { data: summary } = useTimeSummary();
 
   return (
     <div>
@@ -48,6 +54,7 @@ export default function TimeAndExpenses() {
           <TabsTrigger value="my-time">My time</TabsTrigger>
           <TabsTrigger value="my-expenses">My expenses</TabsTrigger>
           {canApprove ? <TabsTrigger value="approvals">Approvals</TabsTrigger> : null}
+          {canSeeTeam ? <TabsTrigger value="team">Team</TabsTrigger> : null}
         </TabsList>
 
         <TabsContent value="my-time" className="mt-4 grid gap-4">
@@ -95,6 +102,11 @@ export default function TimeAndExpenses() {
               />
               <ExpenseTable scope={{ kind: "approvals" }} />
             </section>
+          </TabsContent>
+        ) : null}
+        {canSeeTeam ? (
+          <TabsContent value="team" className="mt-4">
+            <TeamTab currency={summary?.currency ?? null} />
           </TabsContent>
         ) : null}
       </Tabs>

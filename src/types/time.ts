@@ -9,7 +9,12 @@ export type WorkStatus = (typeof WORK_STATUSES)[number];
 export type WorkAction = "EDIT" | "DELETE" | "SUBMIT" | "APPROVE" | "REJECT";
 
 /** Where a time entry's rate comes from; NONE means it's unpriced and will block billing. */
-export type RateSource = "ENTRY" | "CASE_POLICY" | "FIRM_DEFAULT" | "NONE";
+export type RateSource =
+  | "ENTRY"
+  | "CASE_POLICY"
+  | "USER_DEFAULT"
+  | "FIRM_DEFAULT"
+  | "NONE";
 
 export interface TimeEntry {
   id: string;
@@ -123,7 +128,9 @@ export interface WorkParams extends Omit<SharedParams, "sort"> {
   from?: string;
   to?: string;
   billable?: boolean;
-  sort?: WorkSort;
+  sort?: WorkSort | "userName";
+  /** Time only; ["NONE"] lists unpriced time. */
+  rateSource?: RateSource[];
 }
 
 export interface TimeSummary {
@@ -134,6 +141,20 @@ export interface TimeSummary {
   billableHours: number;
   billableAmount: number;
   currency: string | null;
+  unpricedBillableEntries: number;
+  drafts: number;
+  sentBack: number;
+  awaitingApproval: number;
+}
+
+/** One person's time in a period, for the team view. */
+export interface TimeByUser {
+  userId: string;
+  userName: string | null;
+  entries: number;
+  hoursLogged: number;
+  billableHours: number;
+  billableAmount: number;
   unpricedBillableEntries: number;
   drafts: number;
   sentBack: number;
