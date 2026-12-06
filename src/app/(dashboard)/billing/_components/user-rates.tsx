@@ -5,48 +5,20 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useSetUserRate, useUserRates } from "@/hooks/features/use-billing";
-import { useTeamMembers } from "@/hooks/features/use-team";
-import { useTimeByUser } from "@/hooks/features/use-time";
-import { usePermission } from "@/hooks/use-permission";
 import { formatDateTimeString, formatMoney } from "@/lib/formatter";
-import { P } from "@/lib/permissions";
 
 type Person = { userId: string; name: string; rate: number | null; updatedAt: string | null };
 
-/**
- * Everyone a rate could matter for. The rate list only holds people who already have a
- * rate, and the staff list is admin-only, so also include people who've logged time.
- */
+/** Every active staff member, with their rate or null (the backend lists them all). */
 function usePeople(): { people: Person[]; isLoading: boolean } {
-  const { has } = usePermission();
-  const { data: rates, isLoading: ratesLoading } = useUserRates();
-  const { data: staff } = useTeamMembers(undefined, has(P.ORGANIZATION_USER_INVITE));
-  const { data: loggers } = useTimeByUser({});
-  const byId = new Map<string, Person>();
-  for (const m of staff ?? []) {
-    if (m.status && m.status !== "ACTIVE") continue;
-    byId.set(m.id, {
-      userId: m.id,
-      name: `${m.firstName ?? ""} ${m.lastName ?? ""}`.trim() || m.email,
-      rate: null,
-      updatedAt: null,
-    });
-  }
-  for (const l of loggers ?? []) {
-    if (!byId.has(l.userId))
-      byId.set(l.userId, { userId: l.userId, name: l.userName ?? "—", rate: null, updatedAt: null });
-  }
-  for (const r of rates ?? []) {
-    const p = byId.get(r.userId);
-    byId.set(r.userId, {
-      userId: r.userId,
-      name: r.userName ?? p?.name ?? "—",
-      rate: r.hourlyRate,
-      updatedAt: r.updatedAt,
-    });
-  }
-  const people = [...byId.values()].sort((a, b) => a.name.localeCompare(b.name));
-  return { people, isLoading: ratesLoading };
+  const { data: rates, isLoading } = useUserRates();
+  const people = (rates ?? []).map((r) => ({
+    userId: r.userId,
+    name: r.userName ?? "—",
+    rate: r.hourlyRate,
+    updatedAt: r.updatedAt,
+  }));
+  return { people, isLoading };
 }
 
 function RateRow({ person, currency }: { person: Person; currency: string | null }) {
