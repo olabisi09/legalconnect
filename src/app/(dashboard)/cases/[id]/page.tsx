@@ -36,6 +36,9 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { useDocuments } from "@/hooks/features/use-documents";
 import { UploadDocumentModal } from "../_components/upload-document";
 import { DocumentDrawer } from "../_components/document-details";
+import { CaseBilling } from "../_components/case-billing";
+import { usePermission } from "@/hooks/use-permission";
+import { P } from "@/lib/permissions";
 import {
   deadlineColumns,
   partyColumns,
@@ -61,6 +64,7 @@ export default function CaseDetails() {
   const [currentDocId, setCurrentDocId] = useState("");
   const [documentDetailOpen, setDocumentDetailOpen] = useState(false);
   const [uploadDocumentOpen, setUploadDocumentOpen] = useState(false);
+  const { has } = usePermission();
 
   if (isLoading) {
     return (
@@ -210,6 +214,9 @@ export default function CaseDetails() {
             <TabsTrigger value="documents">
               Documents ({documents?.length ?? 0})
             </TabsTrigger>
+            {has(P.BILLING_READ) ? (
+              <TabsTrigger value="billing">Billing</TabsTrigger>
+            ) : null}
           </TabsList>
 
           {/* Parties */}
@@ -307,6 +314,12 @@ export default function CaseDetails() {
               }}
             />
           </TabsContent>
+          {/* Billing */}
+          {has(P.BILLING_READ) && caseDetail?.id ? (
+            <TabsContent value="billing" className="mt-4">
+              <CaseBilling caseId={caseDetail.id} />
+            </TabsContent>
+          ) : null}
         </Tabs>
       </div>
 

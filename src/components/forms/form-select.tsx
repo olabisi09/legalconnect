@@ -36,6 +36,8 @@ export function FormSelect({
             name={field.name}
             value={field.value}
             onValueChange={field.onChange}
+            // Lets the trigger show the option's label rather than its raw value.
+            items={options}
             {...rest}
           >
             <SelectTrigger

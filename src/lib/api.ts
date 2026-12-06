@@ -58,6 +58,25 @@ import {
 import { useAuthStore } from "@/store/auth-store";
 import { Hearing, HearingParams, HearingPayload } from "@/types/hearing";
 import { DashboardResponse } from "@/types/dashboard";
+import {
+  BillingProfile,
+  BillingProfilePayload,
+  CaseBillingPolicy,
+  CaseBillingPolicyPayload,
+  CreditNote,
+  CreditNoteParams,
+  CreditNotePayload,
+  GenerateInvoicePayload,
+  Invoice,
+  InvoiceHistoryEntry,
+  InvoiceLinePayload,
+  InvoiceParams,
+  InvoiceSummary,
+  PaymentAllocation,
+  RecordPaymentPayload,
+  UnbilledWork,
+  UpdateInvoicePayload,
+} from "@/types/billing";
 
 // Reads the current user's role at call time (not at module load), since
 // useAuthStore.getState() is only a snapshot of the store at the moment
@@ -499,5 +518,231 @@ export const dashboardAPI = {
       .get<
         ApiResponse<DashboardResponse>
       >(isClientRole() ? "/client/dashboard" : "/admin/dashboard")
+      .then(unwrap),
+};
+
+// Repeated params go out as ?status=A&status=B, which is what Spring binds to a list.
+const repeatParams = { indexes: null };
+
+/** Saves a file response using the server's Content-Disposition filename. */
+const saveFileResponse = async (res: {
+  data: Blob;
+  headers: Record<string, unknown>;
+}) => {
+  const fileName = getFileNameFromContentDispositionHeader(
+    (res.headers["content-disposition"] as string | undefined) ?? null,
+  );
+  await downloadDocumentFile(res.data, fileName);
+};
+
+/**
+ * With responseType "blob", an error body arrives as a Blob too, so the backend's
+ * message would be lost. Turn it back into JSON so normalizeApiError can read it.
+ */
+const readBlobError = async (error: unknown): Promise<never> => {
+  const response = (error as { response?: { data?: unknown } })?.response;
+  if (response?.data instanceof Blob) {
+    try {
+      response.data = JSON.parse(await response.data.text());
+    } catch {
+      // Not JSON; keep the original error.
+    }
+  }
+  throw error;
+};
+
+export const invoiceAPI = {
+  getInvoices: async (params?: InvoiceParams) =>
+    await apiClient
+      .get<ApiResponse<PagedResponse<Invoice>>>("/invoices", {
+        params,
+        paramsSerializer: repeatParams,
+      })
+      .then(unwrap),
+  getCaseInvoices: async ({
+    caseId,
+    ...params
+  }: {
+    caseId: string;
+    page?: number;
+    size?: number;
+  }) =>
+    await apiClient
+      .get<
+        ApiResponse<PagedResponse<Invoice>>
+      >(`/cases/${caseId}/invoices`, { params })
+      .then(unwrap),
+  getInvoice: async (id: string) =>
+    await apiClient.get<ApiResponse<Invoice>>(`/invoices/${id}`).then(unwrap),
+  getSummary: async (caseId?: string) =>
+    await apiClient
+      .get<
+        ApiResponse<InvoiceSummary[]>
+      >("/invoices/summary", { params: { caseId } })
+      .then(unwrap),
+  getUnbilled: async ({
+    caseId,
+    ...params
+  }: {
+    caseId: string;
+    from?: string;
+    to?: string;
+  }) =>
+    await apiClient
+      .get<
+        ApiResponse<UnbilledWork>
+      >(`/cases/${caseId}/unbilled`, { params })
+      .then(unwrap),
+  getHistory: async (id: string) =>
+    await apiClient
+      .get<ApiResponse<InvoiceHistoryEntry[]>>(`/invoices/${id}/history`)
+      .then(unwrap),
+  getPayments: async (id: string) =>
+    await apiClient
+      .get<
+        ApiResponse<PaymentAllocation[]>
+      >(`/payment-allocations/by-invoice/${id}`)
+      .then(unwrap),
+  generate: async ({ caseId, ...payload }: GenerateInvoicePayload) =>
+    await apiClient
+      .post<
+        ApiResponse<Invoice>
+      >(`/cases/${caseId}/invoices/generate`, payload)
+      .then(unwrap),
+  update: async ({ id, ...payload }: UpdateInvoicePayload & { id: string }) =>
+    await apiClient
+      .put<ApiResponse<Invoice>>(`/invoices/${id}`, payload)
+      .then(unwrap),
+  addLine: async ({ id, ...payload }: InvoiceLinePayload & { id: string }) =>
+    await apiClient
+      .post<ApiResponse<Invoice>>(`/invoices/${id}/line-items`, payload)
+      .then(unwrap),
+  updateLine: async ({
+    id,
+    lineId,
+    ...payload
+  }: InvoiceLinePayload & { id: string; lineId: string }) =>
+    await apiClient
+      .put<
+        ApiResponse<Invoice>
+      >(`/invoices/${id}/line-items/${lineId}`, payload)
+      .then(unwrap),
+  removeLine: async ({ id, lineId }: { id: string; lineId: string }) =>
+    await apiClient
+      .delete<ApiResponse<Invoice>>(`/invoices/${id}/line-items/${lineId}`)
+      .then(unwrap),
+  submitForReview: async (id: string) =>
+    await apiClient
+      .post<ApiResponse<Invoice>>(`/invoices/${id}/submit-for-review`)
+      .then(unwrap),
+  approve: async (id: string) =>
+    await apiClient
+      .post<ApiResponse<Invoice>>(`/invoices/${id}/approve`)
+      .then(unwrap),
+  returnToDraft: async (id: string) =>
+    await apiClient
+      .post<ApiResponse<Invoice>>(`/invoices/${id}/return-to-draft`)
+      .then(unwrap),
+  send: async (id: string) =>
+    await apiClient
+      .post<ApiResponse<Invoice>>(`/invoices/${id}/send`)
+      .then(unwrap),
+  cancel: async ({ id, reason }: { id: string; reason?: string }) =>
+    await apiClient
+      .post<ApiResponse<Invoice>>(`/invoices/${id}/cancel`, { reason })
+      .then(unwrap),
+  void: async ({ id, reason }: { id: string; reason?: string }) =>
+    await apiClient
+      .post<ApiResponse<Invoice>>(`/invoices/${id}/void`, { reason })
+      .then(unwrap),
+  recordPayment: async ({
+    id,
+    ...payload
+  }: RecordPaymentPayload & { id: string }) =>
+    await apiClient
+      .post<ApiResponse<Invoice>>(`/invoices/${id}/pay`, payload)
+      .then(unwrap),
+  creditMemo: async ({
+    id,
+    ...payload
+  }: {
+    id: string;
+    amount: number;
+    reason: string;
+  }) =>
+    await apiClient
+      .post<ApiResponse<Invoice>>(`/invoices/${id}/credit-memo`, payload)
+      .then(unwrap),
+  downloadPdf: async (id: string) =>
+    await apiClient
+      .get<Blob>(`/invoices/${id}/download`, { responseType: "blob" })
+      .then(saveFileResponse, readBlobError),
+  exportLedes: async (id: string) =>
+    await apiClient
+      .get<Blob>(`/invoices/${id}/export`, {
+        params: { format: "ledes98b" },
+        responseType: "blob",
+      })
+      .then(saveFileResponse, readBlobError),
+};
+
+export const creditNoteAPI = {
+  getCreditNotes: async (params?: CreditNoteParams) =>
+    await apiClient
+      .get<ApiResponse<PagedResponse<CreditNote>>>("/credit-notes", {
+        params,
+        paramsSerializer: repeatParams,
+      })
+      .then(unwrap),
+  create: async (payload: CreditNotePayload) =>
+    await apiClient
+      .post<ApiResponse<CreditNote>>("/credit-notes", payload)
+      .then(unwrap),
+  approve: async (id: string) =>
+    await apiClient
+      .post<ApiResponse<CreditNote>>(`/credit-notes/${id}/approve`)
+      .then(unwrap),
+  apply: async (id: string) =>
+    await apiClient
+      .post<ApiResponse<CreditNote>>(`/credit-notes/${id}/apply`)
+      .then(unwrap),
+  void: async (id: string) =>
+    await apiClient
+      .post<ApiResponse<CreditNote>>(`/credit-notes/${id}/void`)
+      .then(unwrap),
+  cancel: async (id: string) =>
+    await apiClient
+      .post<ApiResponse<CreditNote>>(`/credit-notes/${id}/cancel`)
+      .then(unwrap),
+};
+
+export const billingSettingsAPI = {
+  /** 404 until the firm saves its profile for the first time; returns null then. */
+  getProfile: async () =>
+    await apiClient
+      .get<ApiResponse<BillingProfile>>("/billing-profile")
+      .then(unwrap)
+      .catch((error) => {
+        if (error?.response?.status === 404) return null;
+        throw error;
+      }),
+  saveProfile: async (payload: BillingProfilePayload) =>
+    await apiClient
+      .put<ApiResponse<BillingProfile>>("/billing-profile", payload)
+      .then(unwrap),
+  /** 404 when the case has no policy of its own; returns null then. */
+  getCasePolicy: async (caseId: string) =>
+    await apiClient
+      .get<
+        ApiResponse<CaseBillingPolicy>
+      >(`/case-billing-policies/by-case/${caseId}`)
+      .then(unwrap)
+      .catch((error) => {
+        if (error?.response?.status === 404) return null;
+        throw error;
+      }),
+  saveCasePolicy: async (payload: CaseBillingPolicyPayload) =>
+    await apiClient
+      .post<ApiResponse<CaseBillingPolicy>>("/case-billing-policies", payload)
       .then(unwrap),
 };

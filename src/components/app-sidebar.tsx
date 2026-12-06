@@ -71,7 +71,12 @@ const financeNav = [
     href: "/trust",
     icon: RiGovernmentLine,
   },
-  { title: "Billing", href: "/billing", icon: RiReceiptLine },
+  {
+    title: "Billing",
+    href: "/billing",
+    icon: RiReceiptLine,
+    permission: P.BILLING_READ,
+  },
 ];
 
 const firmNav = [
