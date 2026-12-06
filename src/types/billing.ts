@@ -86,6 +86,8 @@ export interface Invoice {
   tax: number;
   total: number;
   amountPaid: number;
+  /** Credit memos and applied credit notes so far. */
+  amountCredited: number | null;
   amountDue: number;
   currency: string;
   dueDate: string | null;

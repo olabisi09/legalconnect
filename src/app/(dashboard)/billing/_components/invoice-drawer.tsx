@@ -497,6 +497,12 @@ export function InvoiceDrawer({
                     tone={invoice.amountPaid > 0 ? "positive" : undefined}
                     value={formatMoney(invoice.amountPaid, invoice.currency)}
                   />
+                  {invoice.amountCredited ? (
+                    <LedgerRow
+                      label="Credited"
+                      value={`− ${formatMoney(invoice.amountCredited, invoice.currency)}`}
+                    />
+                  ) : null}
                   <LedgerRow
                     label="Still due"
                     strong

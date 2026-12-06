@@ -87,7 +87,8 @@ export function CreditNotesTab({ caseId: fixedCaseId }: { caseId?: string }) {
     null,
   );
   const { has } = usePermission();
-  const canAct = has(P.BILLING_WRITE);
+  // Every credit-note step needs BILLING:CREDIT (plus access to the invoice's case).
+  const canAct = has(P.BILLING_CREDIT);
 
   const { data, isLoading } = useCreditNotes({
     status: statuses.length ? (statuses as CreditNoteStatus[]) : undefined,

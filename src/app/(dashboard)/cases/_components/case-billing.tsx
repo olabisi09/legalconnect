@@ -252,7 +252,7 @@ function PolicyCard({
 }: {
   policy: CaseBillingPolicy | null | undefined;
   isLoading: boolean;
-  /** Only the case team can read or set the policy; others get 403. */
+  /** The backend refused to show it (403), e.g. not on the case team and not billing staff. */
   unavailable: boolean;
   canEdit: boolean;
   onEdit: () => void;
@@ -276,8 +276,7 @@ function PolicyCard({
         <p className="text-[13px] text-muted-foreground">Loading…</p>
       ) : unavailable ? (
         <p className="text-[13px] text-muted-foreground">
-          Only people on this case&apos;s team can see or change its billing
-          policy.
+          You can&apos;t see this case&apos;s billing policy.
         </p>
       ) : !policy ? (
         <p className="text-[13px] text-muted-foreground">
@@ -355,7 +354,8 @@ export function CaseBilling({ caseId }: { caseId: string }) {
         policy={policy}
         isLoading={policyLoading}
         unavailable={policyUnavailable}
-        canEdit={has(P.BILLING_WRITE)}
+        // The backend lets the case team (case write) or the firm's billing staff save it.
+        canEdit={has(P.BILLING_WRITE) || has(P.CASE_WRITE)}
         onEdit={() => setPolicyOpen(true)}
       />
 

@@ -348,12 +348,20 @@ export function CreditDialog({
   const creditNote = useCreateCreditNote();
   const isPending = creditMemo.isPending || creditNote.isPending;
   const isMemo = kind === "memo";
+  // Same limits as the backend: on a paid invoice the credit is owed back to the client,
+  // up to what was paid; otherwise it comes off what's still owed.
+  const isPaid = invoice.status === "PAID";
+  const limit = isPaid ? invoice.amountPaid : invoice.amountDue;
 
   const submit = async () => {
     const value = toAmount(amount);
     if (value === null) return setError("Enter an amount above zero.");
-    if (value > invoice.total)
-      return setError("A credit can't be more than the invoice total.");
+    if (value > limit)
+      return setError(
+        isPaid
+          ? `A credit can't be more than the ${formatMoney(limit, invoice.currency)} paid.`
+          : `A credit can't be more than the ${formatMoney(limit, invoice.currency)} still owed.`,
+      );
     if (!reason.trim()) return setError("Give a reason for the credit.");
     setError(null);
     if (isMemo) {
@@ -384,8 +392,11 @@ export function CreditDialog({
             {isMemo ? "Issue credit memo" : "Create credit note"}
           </DialogTitleText>
           <DialogDescription>
+            {isPaid
+              ? `This invoice is paid, so the credit is owed back to the client (up to ${formatMoney(limit, invoice.currency)}).`
+              : `Comes off the ${formatMoney(limit, invoice.currency)} still owed.`}{" "}
             {isMemo
-              ? "Reduces what the client owes on this invoice."
+              ? "Applied straight away."
               : "Starts as a draft. Approve it, then apply it from the Credit notes tab."}
           </DialogDescription>
         </DialogHeader>
