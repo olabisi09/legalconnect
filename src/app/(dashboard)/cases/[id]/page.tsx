@@ -37,6 +37,7 @@ import { useDocuments } from "@/hooks/features/use-documents";
 import { UploadDocumentModal } from "../_components/upload-document";
 import { DocumentDrawer } from "../_components/document-details";
 import { CaseBilling } from "../_components/case-billing";
+import { CaseTrust } from "../_components/case-trust";
 import { usePermission } from "@/hooks/use-permission";
 import { P } from "@/lib/permissions";
 import {
@@ -217,6 +218,9 @@ export default function CaseDetails() {
             {has(P.BILLING_READ) ? (
               <TabsTrigger value="billing">Billing</TabsTrigger>
             ) : null}
+            {has(P.TRUST_READ) ? (
+              <TabsTrigger value="trust">Trust</TabsTrigger>
+            ) : null}
           </TabsList>
 
           {/* Parties */}
@@ -318,6 +322,12 @@ export default function CaseDetails() {
           {has(P.BILLING_READ) && caseDetail?.id ? (
             <TabsContent value="billing" className="mt-4">
               <CaseBilling caseId={caseDetail.id} />
+            </TabsContent>
+          ) : null}
+          {/* Trust */}
+          {has(P.TRUST_READ) && caseDetail?.id ? (
+            <TabsContent value="trust" className="mt-4">
+              <CaseTrust caseId={caseDetail.id} />
             </TabsContent>
           ) : null}
         </Tabs>

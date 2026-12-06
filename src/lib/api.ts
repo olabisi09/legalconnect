@@ -59,6 +59,32 @@ import { useAuthStore } from "@/store/auth-store";
 import { Hearing, HearingParams, HearingPayload } from "@/types/hearing";
 import { DashboardResponse } from "@/types/dashboard";
 import {
+  TrustAccount,
+  TrustAccountPayload,
+  TrustApprovalParams,
+  TrustCollection,
+  TrustFeeTransferPayload,
+  TrustFundingParams,
+  TrustFundingRequest,
+  TrustHold,
+  TrustInTransit,
+  TrustHoldParams,
+  TrustLedger,
+  TrustLedgerParams,
+  TrustLedgerPayload,
+  TrustPaymentApproval,
+  TrustPaymentResult,
+  TrustReconcilePayload,
+  TrustReconciliation,
+  TrustRules,
+  TrustSettings,
+  TrustSummary,
+  TrustTransaction,
+  TrustTransactionParams,
+  TrustTransactionPayload,
+  TrustTransferPayload,
+} from "@/types/trust";
+import {
   BillingProfile,
   BillingProfilePayload,
   CaseBillingPolicy,
@@ -775,5 +801,282 @@ export const billingSettingsAPI = {
   saveCasePolicy: async (payload: CaseBillingPolicyPayload) =>
     await apiClient
       .post<ApiResponse<CaseBillingPolicy>>("/case-billing-policies", payload)
+      .then(unwrap),
+};
+
+/** 201 means the money moved; 202 means it's waiting for a second person's approval. */
+const toPaymentResult = (res: {
+  status: number;
+  data: ApiResponse<unknown>;
+}): TrustPaymentResult =>
+  res.status === 202
+    ? {
+        kind: "awaiting-approval",
+        approval: res.data.data as TrustPaymentApproval,
+      }
+    : { kind: "posted", transaction: res.data.data as TrustTransaction };
+
+export const trustAPI = {
+  // Accounts
+  getAccounts: async () =>
+    await apiClient
+      .get<ApiResponse<TrustAccount[]>>("/trust/accounts")
+      .then(unwrap),
+  createAccount: async (payload: TrustAccountPayload) =>
+    await apiClient
+      .post<ApiResponse<TrustAccount>>("/trust/accounts", payload)
+      .then(unwrap),
+  updateAccount: async ({
+    id,
+    ...payload
+  }: Partial<TrustAccountPayload> & { id: string }) =>
+    await apiClient
+      .put<ApiResponse<TrustAccount>>(`/trust/accounts/${id}`, payload)
+      .then(unwrap),
+  closeAccount: async (id: string) =>
+    await apiClient
+      .post<ApiResponse<TrustAccount>>(`/trust/accounts/${id}/close`)
+      .then(unwrap),
+  getSummary: async (caseId?: string) =>
+    await apiClient
+      .get<ApiResponse<TrustSummary[]>>("/trust/summary", { params: { caseId } })
+      .then(unwrap),
+  getRules: async (accountId?: string) =>
+    await apiClient
+      .get<ApiResponse<TrustRules>>("/trust/rules", { params: { accountId } })
+      .then(unwrap),
+  getCollection: async (accountId: string) =>
+    await apiClient
+      .get<
+        ApiResponse<TrustCollection>
+      >(`/trust/accounts/${accountId}/online-collection`)
+      .then(unwrap),
+  requestCollection: async (accountId: string) =>
+    await apiClient
+      .post<
+        ApiResponse<TrustCollection>
+      >(`/trust/accounts/${accountId}/online-collection`)
+      .then(unwrap),
+  stopCollection: async (accountId: string) =>
+    await apiClient
+      .delete<
+        ApiResponse<TrustCollection>
+      >(`/trust/accounts/${accountId}/online-collection`)
+      .then(unwrap),
+
+  // Client ledgers
+  getLedgers: async (params?: TrustLedgerParams) =>
+    await apiClient
+      .get<ApiResponse<PagedResponse<TrustLedger>>>("/trust/subledgers", {
+        params,
+      })
+      .then(unwrap),
+  getLedger: async (id: string) =>
+    await apiClient
+      .get<ApiResponse<TrustLedger>>(`/trust/subledgers/${id}`)
+      .then(unwrap),
+  createLedger: async (payload: TrustLedgerPayload) =>
+    await apiClient
+      .post<ApiResponse<TrustLedger>>("/trust/subledgers", payload)
+      .then(unwrap),
+  closeLedger: async (id: string) =>
+    await apiClient
+      .post<ApiResponse<TrustLedger>>(`/trust/subledgers/${id}/close`)
+      .then(unwrap),
+  downloadStatement: async ({
+    id,
+    ...params
+  }: {
+    id: string;
+    from?: string;
+    to?: string;
+  }) =>
+    await apiClient
+      .get<Blob>(`/trust/subledgers/${id}/statement/pdf`, {
+        params,
+        responseType: "blob",
+      })
+      .then(saveFileResponse, readBlobError),
+
+  // Transactions
+  getTransactions: async ({
+    subledgerId,
+    ...params
+  }: TrustTransactionParams & { subledgerId: string }) =>
+    await apiClient
+      .get<ApiResponse<PagedResponse<TrustTransaction>>>("/trust/transactions", {
+        params: { subledgerId, ...params },
+        paramsSerializer: repeatParams,
+      })
+      .then(unwrap),
+  getCashBook: async ({
+    accountId,
+    ...params
+  }: TrustTransactionParams & { accountId: string }) =>
+    await apiClient
+      .get<
+        ApiResponse<PagedResponse<TrustTransaction>>
+      >(`/trust/accounts/${accountId}/transactions`, {
+        params,
+        paramsSerializer: repeatParams,
+      })
+      .then(unwrap),
+  recordTransaction: async (payload: TrustTransactionPayload) =>
+    await apiClient
+      .post<ApiResponse<unknown>>("/trust/transactions", payload)
+      .then(toPaymentResult),
+  payInvoice: async (payload: TrustFeeTransferPayload) =>
+    await apiClient
+      .post<ApiResponse<unknown>>("/trust/fee-transfers", payload)
+      .then(toPaymentResult),
+  transfer: async (payload: TrustTransferPayload) =>
+    await apiClient
+      .post<ApiResponse<TrustTransaction[]>>("/trust/transfers", payload)
+      .then(unwrap),
+  reverse: async ({ id, reason }: { id: string; reason: string }) =>
+    await apiClient
+      .post<
+        ApiResponse<TrustTransaction>
+      >(`/trust/transactions/${id}/reverse`, { reason })
+      .then(unwrap),
+
+  // Holds
+  getHolds: async (params?: TrustHoldParams) =>
+    await apiClient
+      .get<ApiResponse<PagedResponse<TrustHold>>>("/trust/holds", {
+        params,
+        paramsSerializer: repeatParams,
+      })
+      .then(unwrap),
+  placeHold: async (payload: {
+    subledgerId: string;
+    amount: number;
+    releaseCondition: string;
+  }) =>
+    await apiClient
+      .post<ApiResponse<TrustHold>>("/trust/holds", payload)
+      .then(unwrap),
+  requestHoldRelease: async ({ id, note }: { id: string; note?: string }) =>
+    await apiClient
+      .post<
+        ApiResponse<TrustHold>
+      >(`/trust/holds/${id}/request-release`, { note })
+      .then(unwrap),
+  approveHoldRelease: async (id: string) =>
+    await apiClient
+      .post<ApiResponse<TrustHold>>(`/trust/holds/${id}/approve-release`)
+      .then(unwrap),
+  rejectHoldRelease: async ({ id, note }: { id: string; note?: string }) =>
+    await apiClient
+      .post<ApiResponse<TrustHold>>(`/trust/holds/${id}/reject-release`, {
+        note,
+      })
+      .then(unwrap),
+
+  // Funding requests (clients paying into trust online)
+  getFundingRequests: async (params?: TrustFundingParams) =>
+    await apiClient
+      .get<
+        ApiResponse<PagedResponse<TrustFundingRequest>>
+      >("/trust/funding-requests", {
+        params,
+        paramsSerializer: repeatParams,
+      })
+      .then(unwrap),
+  requestFunding: async (payload: {
+    subledgerId: string;
+    amount: number;
+    purpose: string;
+    holdCondition?: string;
+  }) =>
+    await apiClient
+      .post<
+        ApiResponse<TrustFundingRequest>
+      >("/trust/funding-requests", payload)
+      .then(unwrap),
+  cancelFunding: async (id: string) =>
+    await apiClient
+      .post<
+        ApiResponse<TrustFundingRequest>
+      >(`/trust/funding-requests/${id}/cancel`)
+      .then(unwrap),
+  resendFundingNotice: async (id: string) =>
+    await apiClient
+      .post<ApiResponse<unknown>>(`/trust/funding-requests/${id}/client-notice`)
+      .then(unwrap),
+
+  // Payments waiting for a second person
+  getApprovals: async (params?: TrustApprovalParams) =>
+    await apiClient
+      .get<
+        ApiResponse<PagedResponse<TrustPaymentApproval>>
+      >("/trust/payment-approvals", {
+        params,
+        paramsSerializer: repeatParams,
+      })
+      .then(unwrap),
+  approvePayment: async (id: string) =>
+    await apiClient
+      .post<
+        ApiResponse<TrustPaymentApproval>
+      >(`/trust/payment-approvals/${id}/approve`)
+      .then(unwrap),
+  rejectPayment: async ({ id, note }: { id: string; note?: string }) =>
+    await apiClient
+      .post<
+        ApiResponse<TrustPaymentApproval>
+      >(`/trust/payment-approvals/${id}/reject`, { note })
+      .then(unwrap),
+  cancelPayment: async (id: string) =>
+    await apiClient
+      .post<
+        ApiResponse<TrustPaymentApproval>
+      >(`/trust/payment-approvals/${id}/cancel`)
+      .then(unwrap),
+
+  // Reconciliation
+  getSettings: async () =>
+    await apiClient.get<ApiResponse<TrustSettings>>("/trust/settings").then(unwrap),
+  saveSettings: async (payload: { reconciliationIntervalDays: number | null }) =>
+    await apiClient
+      .put<ApiResponse<TrustSettings>>("/trust/settings", payload)
+      .then(unwrap),
+  getInTransit: async ({ accountId, asOf }: { accountId: string; asOf?: string }) =>
+    await apiClient
+      .get<
+        ApiResponse<TrustInTransit[]>
+      >(`/trust/accounts/${accountId}/in-transit`, { params: { asOf } })
+      .then(unwrap),
+  getReconciliations: async ({
+    accountId,
+    ...params
+  }: {
+    accountId: string;
+    page?: number;
+    size?: number;
+  }) =>
+    await apiClient
+      .get<
+        ApiResponse<PagedResponse<TrustReconciliation>>
+      >(`/trust/accounts/${accountId}/reconciliations`, { params })
+      .then(unwrap),
+  getReconciliation: async (id: string) =>
+    await apiClient
+      .get<ApiResponse<TrustReconciliation>>(`/trust/reconciliations/${id}`)
+      .then(unwrap),
+  reconcile: async ({
+    accountId,
+    ...payload
+  }: TrustReconcilePayload & { accountId: string }) =>
+    await apiClient
+      .post<
+        ApiResponse<TrustReconciliation>
+      >(`/trust/accounts/${accountId}/reconciliations`, payload)
+      .then(unwrap),
+  signOff: async (id: string) =>
+    await apiClient
+      .post<
+        ApiResponse<TrustReconciliation>
+      >(`/trust/reconciliations/${id}/sign-off`)
       .then(unwrap),
 };

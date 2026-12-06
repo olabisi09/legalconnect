@@ -1,3 +1,4 @@
+import { useState } from "react";
 import {
   Popover,
   PopoverTrigger,
@@ -25,18 +26,28 @@ import { AppEmpty } from "@/components/app-empty";
 import { RiInformationLine } from "@remixicon/react";
 import type { Notification } from "@/types/notification";
 import { formatRelativeTime } from "@/lib/formatter";
+import { useRouter } from "next/navigation";
+
+/** Where a notification about a given kind of record should take you, if anywhere. */
+const RESOURCE_LINKS: Record<string, string> = {
+  TRUST_PAYMENT_APPROVAL: "/trust#approvals",
+  TRUST_HOLD: "/trust#approvals",
+};
 
 export function Notifications() {
   const { data, isLoading } = useNotifications();
   const { data: unreadCountData } = useNotificationUnreadCount();
   const markAsRead = useMarkNotificationAsRead();
   const markAllAsRead = useMarkAllNotificationsAsRead();
+  const router = useRouter();
+  // Controlled so a notification that links somewhere can close the panel as it goes.
+  const [open, setOpen] = useState(false);
 
   const notifications = data?.data ?? [];
   const unreadCount = unreadCountData ?? 0;
 
   return (
-    <Popover>
+    <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
         className="relative"
         render={<Button variant="outline" size="icon" />}
@@ -91,6 +102,11 @@ export function Notifications() {
                   onClick={() => {
                     if (!notification.isRead)
                       markAsRead.mutate(notification.id);
+                    const href = RESOURCE_LINKS[notification.resourceType];
+                    if (href) {
+                      setOpen(false);
+                      router.push(href);
+                    }
                   }}
                 />
               ))}

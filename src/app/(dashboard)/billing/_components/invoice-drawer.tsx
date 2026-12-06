@@ -231,6 +231,7 @@ function Payments({ invoice }: { invoice: Invoice }) {
         <li key={p.id} className="flex items-start justify-between gap-4 py-2.5">
           <div>
             <p className="text-[13px] font-medium">
+              {p.reversalOf ? "Reversed: " : ""}
               {PAYMENT_METHOD_LABELS[p.paymentMethod as PaymentMethod] ??
                 p.paymentMethod ??
                 "Payment"}
@@ -240,7 +241,9 @@ function Payments({ invoice }: { invoice: Invoice }) {
               {p.paymentReference ? ` · ${p.paymentReference}` : ""}
             </p>
           </div>
-          <span className="font-plexmono text-[13px] tabular-nums text-lc-ledger">
+          <span
+            className={`font-plexmono text-[13px] tabular-nums ${p.amount < 0 ? "text-lc-stamp" : "text-lc-ledger"}`}
+          >
             {formatMoney(p.amount, invoice.currency)}
           </span>
         </li>

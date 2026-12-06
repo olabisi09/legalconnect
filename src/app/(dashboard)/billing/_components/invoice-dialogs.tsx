@@ -38,7 +38,7 @@ import {
   type ManualLineType,
   MANUAL_LINE_TYPES,
   PAYMENT_METHOD_LABELS,
-  PAYMENT_METHODS,
+  RECORDABLE_PAYMENT_METHODS,
   type PaymentMethod,
 } from "@/types/billing";
 
@@ -263,7 +263,7 @@ export function RecordPaymentDialog({
                 </SelectValue>
               </SelectTrigger>
               <SelectContent>
-                {PAYMENT_METHODS.map((m) => (
+                {RECORDABLE_PAYMENT_METHODS.map((m) => (
                   <SelectItem key={m} value={m}>
                     {PAYMENT_METHOD_LABELS[m]}
                   </SelectItem>

@@ -46,6 +46,15 @@ export const PAYMENT_METHODS = [
 ] as const;
 export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
 
+/**
+ * Methods a person can pick in "Record payment". Paying from trust goes through
+ * POST /trust/fee-transfers instead, so the trust ledger and the invoice move together;
+ * the backend refuses TRUST_TRANSFER here.
+ */
+export const RECORDABLE_PAYMENT_METHODS = PAYMENT_METHODS.filter(
+  (m) => m !== "TRUST_TRANSFER",
+);
+
 export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
   WIRE: "Bank transfer",
   ACH: "Direct debit",
@@ -192,6 +201,10 @@ export interface PaymentAllocation {
   paymentDate: string | null;
   paymentMethod: string | null;
   notes: string | null;
+  /** Set when the payment came from a client's trust ledger (a fee transfer). */
+  trustTransactionId: string | null;
+  /** Set on a negative entry that undoes an earlier payment. */
+  reversalOf: string | null;
   createdAt: string;
 }
 

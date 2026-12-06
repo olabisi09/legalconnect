@@ -70,6 +70,7 @@ const financeNav = [
     title: "Trust Accounting",
     href: "/trust",
     icon: RiGovernmentLine,
+    permission: P.TRUST_READ,
   },
   {
     title: "Billing",
