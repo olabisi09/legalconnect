@@ -36,6 +36,11 @@ const linkFor = (n: Notification): string | null => {
     case "TRUST_PAYMENT_APPROVAL":
     case "TRUST_HOLD":
       return "/trust#approvals";
+    // Approvers are asked to approve; authors are told theirs was sent back or approved.
+    case "TIME_ENTRY":
+      return n.type === "APPROVAL_REQUIRED" ? "/time#approvals" : "/time#my-time";
+    case "EXPENSE":
+      return n.type === "APPROVAL_REQUIRED" ? "/time#approvals" : "/time#my-expenses";
     default:
       return null;
   }

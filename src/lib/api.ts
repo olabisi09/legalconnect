@@ -59,6 +59,14 @@ import { useAuthStore } from "@/store/auth-store";
 import { Hearing, HearingParams, HearingPayload } from "@/types/hearing";
 import { DashboardResponse } from "@/types/dashboard";
 import {
+  Expense,
+  ExpensePayload,
+  TimeEntry,
+  TimeEntryPayload,
+  TimeSummary,
+  WorkParams,
+} from "@/types/time";
+import {
   TrustAccount,
   TrustAccountPayload,
   TrustApprovalParams,
@@ -1078,5 +1086,110 @@ export const trustAPI = {
       .post<
         ApiResponse<TrustReconciliation>
       >(`/trust/reconciliations/${id}/sign-off`)
+      .then(unwrap),
+};
+
+export const timeAPI = {
+  getMine: async (params?: WorkParams) =>
+    await apiClient
+      .get<ApiResponse<PagedResponse<TimeEntry>>>("/time-entries/mine", {
+        params,
+        paramsSerializer: repeatParams,
+      })
+      .then(unwrap),
+  getAwaitingApproval: async (params?: WorkParams) =>
+    await apiClient
+      .get<
+        ApiResponse<PagedResponse<TimeEntry>>
+      >("/time-entries/awaiting-approval", { params })
+      .then(unwrap),
+  getCaseEntries: async ({ caseId, ...params }: WorkParams & { caseId: string }) =>
+    await apiClient
+      .get<
+        ApiResponse<PagedResponse<TimeEntry>>
+      >(`/cases/${caseId}/time-entries`, {
+        params,
+        paramsSerializer: repeatParams,
+      })
+      .then(unwrap),
+  getSummary: async (params?: { from?: string; to?: string; userId?: string }) =>
+    await apiClient
+      .get<ApiResponse<TimeSummary>>("/time-entries/summary", { params })
+      .then(unwrap),
+  create: async ({ caseId, ...payload }: TimeEntryPayload & { caseId: string }) =>
+    await apiClient
+      .post<ApiResponse<TimeEntry>>(`/cases/${caseId}/time-entries`, payload)
+      .then(unwrap),
+  update: async ({ id, ...payload }: TimeEntryPayload & { id: string }) =>
+    await apiClient
+      .put<ApiResponse<TimeEntry>>(`/time-entries/${id}`, payload)
+      .then(unwrap),
+  remove: async (id: string) =>
+    await apiClient.delete<ApiResponse<unknown>>(`/time-entries/${id}`).then(unwrap),
+  submit: async (id: string) =>
+    await apiClient
+      .post<ApiResponse<TimeEntry>>(`/time-entries/${id}/submit`)
+      .then(unwrap),
+  approve: async (id: string) =>
+    await apiClient
+      .post<ApiResponse<TimeEntry>>(`/time-entries/${id}/approve`)
+      .then(unwrap),
+  /** Sends it back to its author as a draft (or, for the author, withdraws it). */
+  reject: async ({ id, reason }: { id: string; reason: string }) =>
+    await apiClient
+      .post<ApiResponse<TimeEntry>>(`/time-entries/${id}/reject`, { reason })
+      .then(unwrap),
+};
+
+export const expenseAPI = {
+  getMine: async (params?: WorkParams) =>
+    await apiClient
+      .get<ApiResponse<PagedResponse<Expense>>>("/expenses/mine", {
+        params,
+        paramsSerializer: repeatParams,
+      })
+      .then(unwrap),
+  getAwaitingApproval: async (params?: WorkParams) =>
+    await apiClient
+      .get<
+        ApiResponse<PagedResponse<Expense>>
+      >("/expenses/awaiting-approval", { params })
+      .then(unwrap),
+  getCaseExpenses: async ({ caseId, ...params }: WorkParams & { caseId: string }) =>
+    await apiClient
+      .get<ApiResponse<PagedResponse<Expense>>>(`/cases/${caseId}/expenses`, {
+        params,
+        paramsSerializer: repeatParams,
+      })
+      .then(unwrap),
+  create: async ({ caseId, ...payload }: ExpensePayload & { caseId: string }) =>
+    await apiClient
+      .post<ApiResponse<Expense>>(`/cases/${caseId}/expenses`, payload)
+      .then(unwrap),
+  update: async ({ id, ...payload }: Partial<ExpensePayload> & { id: string }) =>
+    await apiClient
+      .put<ApiResponse<Expense>>(`/expenses/${id}`, payload)
+      .then(unwrap),
+  remove: async (id: string) =>
+    await apiClient.delete<ApiResponse<unknown>>(`/expenses/${id}`).then(unwrap),
+  submit: async (id: string) =>
+    await apiClient.post<ApiResponse<Expense>>(`/expenses/${id}/submit`).then(unwrap),
+  approve: async (id: string) =>
+    await apiClient.post<ApiResponse<Expense>>(`/expenses/${id}/approve`).then(unwrap),
+  reject: async ({ id, reason }: { id: string; reason: string }) =>
+    await apiClient
+      .post<ApiResponse<Expense>>(`/expenses/${id}/reject`, { reason })
+      .then(unwrap),
+  /** PDF or image, up to 10 MB; drafts only. */
+  attachReceipt: async ({ id, file }: { id: string; file: File }) => {
+    const form = new FormData();
+    form.append("file", file);
+    return await apiClient
+      .post<ApiResponse<Expense>>(`/expenses/${id}/receipt`, form)
+      .then(unwrap);
+  },
+  removeReceipt: async (id: string) =>
+    await apiClient
+      .delete<ApiResponse<Expense>>(`/expenses/${id}/receipt`)
       .then(unwrap),
 };

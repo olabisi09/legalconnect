@@ -15,6 +15,7 @@ import {
   RiLogoutBoxRLine,
   RiHomeLine,
   RiUserLine,
+  RiTimeLine,
 } from "@remixicon/react";
 
 import {
@@ -62,6 +63,12 @@ const practiceNav = [
     title: "Hearings",
     href: "/hearings",
     icon: RiFileSearchLine,
+  },
+  {
+    title: "Time & Expenses",
+    href: "/time",
+    icon: RiTimeLine,
+    permission: P.TIME_READ,
   },
 ];
 

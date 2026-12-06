@@ -38,6 +38,7 @@ import { UploadDocumentModal } from "../_components/upload-document";
 import { DocumentDrawer } from "../_components/document-details";
 import { CaseBilling } from "../_components/case-billing";
 import { CaseTrust } from "../_components/case-trust";
+import { CaseTime } from "../_components/case-time";
 import { usePermission } from "@/hooks/use-permission";
 import { P } from "@/lib/permissions";
 import {
@@ -215,6 +216,9 @@ export default function CaseDetails() {
             <TabsTrigger value="documents">
               Documents ({documents?.length ?? 0})
             </TabsTrigger>
+            {has(P.TIME_READ) ? (
+              <TabsTrigger value="time">Time &amp; expenses</TabsTrigger>
+            ) : null}
             {has(P.BILLING_READ) ? (
               <TabsTrigger value="billing">Billing</TabsTrigger>
             ) : null}
@@ -322,6 +326,12 @@ export default function CaseDetails() {
           {has(P.BILLING_READ) && caseDetail?.id ? (
             <TabsContent value="billing" className="mt-4">
               <CaseBilling caseId={caseDetail.id} />
+            </TabsContent>
+          ) : null}
+          {/* Time & expenses */}
+          {has(P.TIME_READ) && caseDetail?.id ? (
+            <TabsContent value="time" className="mt-4">
+              <CaseTime caseId={caseDetail.id} />
             </TabsContent>
           ) : null}
           {/* Trust */}
