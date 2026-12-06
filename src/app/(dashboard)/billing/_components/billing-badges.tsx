@@ -1,4 +1,8 @@
-import type { CreditNoteStatus, InvoiceStatus } from "@/types/billing";
+import type {
+  CreditNoteStatus,
+  InvoiceStatus,
+  WriteOffStatus,
+} from "@/types/billing";
 
 // lc-* themed, matching Hearings and Events.
 const POSITIVE = "bg-lc-ledger-pale text-lc-ledger";
@@ -75,6 +79,31 @@ export function CreditNoteStatusBadge({ value }: { value: CreditNoteStatus }) {
     <Pill
       className={CREDIT_NOTE_STATUS_STYLES[value] ?? NEUTRAL}
       label={value.replaceAll("_", " ")}
+    />
+  );
+}
+
+const WRITE_OFF_STATUS_STYLES: Record<WriteOffStatus, string> = {
+  PENDING: PENDING,
+  APPROVED: PENDING,
+  APPLIED: POSITIVE,
+  REVERSED: NEUTRAL,
+  REJECTED: NEUTRAL,
+};
+
+export const WRITE_OFF_STATUS_LABELS: Record<WriteOffStatus, string> = {
+  PENDING: "Pending",
+  APPROVED: "Approved",
+  APPLIED: "Applied",
+  REVERSED: "Reversed",
+  REJECTED: "Rejected",
+};
+
+export function WriteOffStatusBadge({ value }: { value: WriteOffStatus }) {
+  return (
+    <Pill
+      className={WRITE_OFF_STATUS_STYLES[value] ?? NEUTRAL}
+      label={WRITE_OFF_STATUS_LABELS[value] ?? value}
     />
   );
 }

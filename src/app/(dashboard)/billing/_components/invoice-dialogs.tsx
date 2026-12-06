@@ -25,6 +25,7 @@ import {
 import {
   useAddInvoiceLine,
   useCreateCreditNote,
+  useCreateWriteOff,
   useIssueCreditMemo,
   useRecordInvoicePayment,
   useUpdateInvoice,
@@ -440,6 +441,108 @@ export function CreditDialog({
             onClick={submit}
           >
             {isMemo ? "Issue memo" : "Create note"}
+          </AppButton>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+// ─── Write off what the client can't or won't pay ─────────────────────────
+
+export function WriteOffDialog({
+  invoice,
+  open,
+  onOpenChange,
+}: DialogProps & { invoice: Invoice }) {
+  const [amount, setAmount] = useState(String(invoice.amountDue ?? ""));
+  const [reason, setReason] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const writeOff = useCreateWriteOff();
+
+  const submit = async () => {
+    const value = toAmount(amount);
+    if (value === null) return setError("Enter an amount above zero.");
+    // Same limit as the backend: no more than what's still owed.
+    if (value > invoice.amountDue)
+      return setError(
+        `A write-off can't be more than the ${formatMoney(invoice.amountDue, invoice.currency)} still owed.`,
+      );
+    if (!reason.trim()) return setError("Give a reason for the write-off.");
+    setError(null);
+    await writeOff.mutateAsync({
+      invoiceId: invoice.id,
+      amount: value,
+      reason: reason.trim(),
+    });
+    toast.success("Write-off requested. It needs approving before it comes off the invoice.");
+    onOpenChange(false);
+  };
+
+  const entered = toAmount(amount);
+  const hint =
+    entered === null || entered > invoice.amountDue
+      ? undefined
+      : entered < invoice.amountDue
+        ? "A partial write-off leaves the rest payable."
+        : "Writing off everything owed closes the invoice as written off.";
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-sm">
+        <DialogHeader>
+          <DialogTitleText>Write off</DialogTitleText>
+          <DialogDescription>
+            {formatMoney(invoice.amountDue, invoice.currency)} is still owed on{" "}
+            {invoice.invoiceNumber}. The write-off starts as pending: it comes
+            off the invoice once it&apos;s approved and applied.
+          </DialogDescription>
+        </DialogHeader>
+        <div className="space-y-3">
+          <Field
+            id="write-off-amount"
+            label={`Amount (${invoice.currency})`}
+            hint={hint}
+          >
+            <Input
+              id="write-off-amount"
+              type="number"
+              min="0"
+              step="0.01"
+              value={amount}
+              onChange={(e) => setAmount(e.target.value)}
+            />
+          </Field>
+          <Field id="write-off-reason" label="Reason">
+            <Textarea
+              id="write-off-reason"
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+              rows={3}
+              placeholder="e.g. Client insolvent; agreed settlement"
+            />
+          </Field>
+          {error ? (
+            <p className="text-xs font-medium text-destructive">{error}</p>
+          ) : null}
+        </div>
+        <DialogFooter className="pt-2">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => onOpenChange(false)}
+            disabled={writeOff.isPending}
+          >
+            Cancel
+          </Button>
+          <AppButton
+            type="button"
+            className={DANGER}
+            loading={writeOff.isPending}
+            loadingText="Requesting..."
+            onClick={submit}
+          >
+            Request write-off
           </AppButton>
         </DialogFooter>
       </DialogContent>

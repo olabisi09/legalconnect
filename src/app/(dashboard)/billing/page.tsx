@@ -25,6 +25,7 @@ import { CreditNotesTab } from "./_components/credit-notes-tab";
 import { GenerateInvoiceDialog } from "./_components/generate-invoice-dialog";
 import { InvoiceDrawer } from "./_components/invoice-drawer";
 import { InvoiceSummary } from "./_components/invoice-summary";
+import { WriteOffsTab } from "./_components/write-offs";
 
 const SORT_OPTIONS: { value: string; label: string }[] = [
   { value: "createdAt:desc", label: "Newest first" },
@@ -214,6 +215,7 @@ export default function Billing() {
         <TabsList variant="line">
           <TabsTrigger value="invoices">Invoices</TabsTrigger>
           <TabsTrigger value="credit-notes">Credit notes</TabsTrigger>
+          <TabsTrigger value="write-offs">Write-offs</TabsTrigger>
           <TabsTrigger value="settings">Settings</TabsTrigger>
         </TabsList>
         <TabsContent value="invoices" className="mt-4">
@@ -221,6 +223,9 @@ export default function Billing() {
         </TabsContent>
         <TabsContent value="credit-notes" className="mt-4">
           <CreditNotesTab />
+        </TabsContent>
+        <TabsContent value="write-offs" className="mt-4">
+          <WriteOffsTab />
         </TabsContent>
         <TabsContent value="settings" className="mt-4">
           <BillingSettings />

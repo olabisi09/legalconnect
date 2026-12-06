@@ -33,7 +33,8 @@ export type InvoiceAction =
   | "CREATE_CREDIT_NOTE"
   | "EXPORT"
   | "DOWNLOAD_PDF"
-  | "EDIT";
+  | "EDIT"
+  | "WRITE_OFF";
 
 // Backend: com.legalconnect.common.enums.PaymentMethod
 export const PAYMENT_METHODS = [
@@ -332,4 +333,59 @@ export interface CaseBillingPolicyPayload {
   hourlyRate?: number;
   requiresTimeApproval?: boolean;
   requiresPreBillReview?: boolean;
+}
+
+// Backend: com.legalconnect.billing.model.WriteOffStatus
+// PENDING → APPROVED or REJECTED; APPROVED → APPLIED (only then does it come off the invoice).
+export const WRITE_OFF_STATUSES = [
+  "PENDING",
+  "APPROVED",
+  "APPLIED",
+  "REVERSED",
+  "REJECTED",
+] as const;
+export type WriteOffStatus = (typeof WRITE_OFF_STATUSES)[number];
+
+/** Worked out by the backend for the current user; a listed action won't be refused. */
+export type WriteOffAction = "APPROVE" | "REJECT" | "APPLY";
+
+export interface WriteOff {
+  id: string;
+  invoiceId: string;
+  invoiceNumber: string | null;
+  currency: string | null;
+  caseId: string | null;
+  caseNumber: string | null;
+  caseTitle: string | null;
+  status: WriteOffStatus;
+  amount: number;
+  reason: string;
+  requestedBy: string | null;
+  requestedByName: string | null;
+  approvedBy: string | null;
+  approvedByName: string | null;
+  approvedAt: string | null;
+  appliedBy: string | null;
+  appliedByName: string | null;
+  appliedAt: string | null;
+  rejectedBy: string | null;
+  rejectedByName: string | null;
+  rejectedAt: string | null;
+  availableActions?: WriteOffAction[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface WriteOffParams extends Omit<SharedParams, "sort"> {
+  status?: WriteOffStatus[];
+  invoiceId?: string;
+  caseId?: string;
+  sort?: "createdAt" | "amount";
+}
+
+export interface WriteOffPayload {
+  invoiceId: string;
+  /** Up to what's still owed on the invoice. */
+  amount: number;
+  reason: string;
 }

@@ -16,6 +16,7 @@ import {
   RiMailSendLine,
   RiSendPlaneLine,
   RiSubtractLine,
+  RiEraserLine,
 } from "@remixicon/react";
 
 import {
@@ -39,6 +40,7 @@ import {
   useSendInvoice,
   useSubmitInvoiceForReview,
   useVoidInvoice,
+  useWriteOffs,
 } from "@/hooks/features/use-billing";
 import {
   formatCalendarDate,
@@ -60,7 +62,9 @@ import {
   LineItemDialog,
   ReasonDialog,
   RecordPaymentDialog,
+  WriteOffDialog,
 } from "./invoice-dialogs";
+import { appliedTotal, InvoiceWriteOffs } from "./write-offs";
 
 type DialogKey =
   | "submit"
@@ -74,6 +78,7 @@ type DialogKey =
   | "note"
   | "edit"
   | "add-line"
+  | "write-off"
   | null;
 
 function SectionCard({
@@ -354,6 +359,17 @@ function ActionBar({
           Credit note
         </Button>
       ) : null}
+      {actions.has("WRITE_OFF") ? (
+        <Button
+          variant="outline"
+          size="sm"
+          className={danger}
+          onClick={() => onOpen("write-off")}
+        >
+          <RiEraserLine className="mr-1.5 h-4 w-4" />
+          Write off
+        </Button>
+      ) : null}
       {actions.has("DOWNLOAD_PDF") ? (
         <Button
           variant="outline"
@@ -413,6 +429,13 @@ export function InvoiceDrawer({
   showCaseLink?: boolean;
 }) {
   const { data: invoice, isLoading } = useInvoiceDetails(id ?? "");
+  // An invoice rarely has more than a handful of write-offs; 50 covers it.
+  const { data: writeOffPage } = useWriteOffs(
+    { invoiceId: id ?? undefined, size: 50 },
+    Boolean(id),
+  );
+  const writeOffs = writeOffPage?.data ?? [];
+  const writtenOff = appliedTotal(writeOffs);
   const [dialog, setDialog] = useState<DialogKey>(null);
   const [lineToEdit, setLineToEdit] = useState<InvoiceLineItem | null>(null);
   const [lineToRemove, setLineToRemove] = useState<InvoiceLineItem | null>(
@@ -501,6 +524,12 @@ export function InvoiceDrawer({
                     <LedgerRow
                       label="Credited"
                       value={`− ${formatMoney(invoice.amountCredited, invoice.currency)}`}
+                    />
+                  ) : null}
+                  {writtenOff ? (
+                    <LedgerRow
+                      label="Written off"
+                      value={`− ${formatMoney(writtenOff, invoice.currency)}`}
                     />
                   ) : null}
                   <LedgerRow
@@ -600,6 +629,12 @@ export function InvoiceDrawer({
                 actions.has("RECORD_PAYMENT") ? (
                   <SectionCard title="Payments">
                     <Payments invoice={invoice} />
+                  </SectionCard>
+                ) : null}
+
+                {writeOffs.length ? (
+                  <SectionCard title={`Write-offs (${writeOffs.length})`}>
+                    <InvoiceWriteOffs writeOffs={writeOffs} />
                   </SectionCard>
                 ) : null}
 
@@ -715,6 +750,13 @@ export function InvoiceDrawer({
             <CreditDialog
               invoice={invoice}
               kind={dialog === "memo" ? "memo" : "note"}
+              open
+              onOpenChange={closeDialog}
+            />
+          ) : null}
+          {dialog === "write-off" ? (
+            <WriteOffDialog
+              invoice={invoice}
               open
               onOpenChange={closeDialog}
             />

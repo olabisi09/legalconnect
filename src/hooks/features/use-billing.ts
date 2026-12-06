@@ -2,8 +2,14 @@ import {
   billingSettingsAPI,
   creditNoteAPI,
   invoiceAPI,
+  writeOffAPI,
 } from "@/lib/api";
-import { CreditNoteParams, Invoice, InvoiceParams } from "@/types/billing";
+import {
+  CreditNoteParams,
+  Invoice,
+  InvoiceParams,
+  WriteOffParams,
+} from "@/types/billing";
 import {
   QueryClient,
   useMutation,
@@ -19,6 +25,7 @@ const INVOICE_PAYMENTS_QUERY_KEY = "invoice-payments";
 const INVOICE_SUMMARY_QUERY_KEY = "invoice-summary";
 const UNBILLED_QUERY_KEY = "unbilled-work";
 const CREDIT_NOTES_QUERY_KEY = "credit-notes";
+const WRITE_OFFS_QUERY_KEY = "write-offs";
 const BILLING_PROFILE_QUERY_KEY = "billing-profile";
 const CASE_POLICY_QUERY_KEY = "case-billing-policy";
 
@@ -35,6 +42,7 @@ const invalidateInvoiceData = (queryClient: QueryClient, invoice?: Invoice) => {
     INVOICE_PAYMENTS_QUERY_KEY,
     UNBILLED_QUERY_KEY,
     CREDIT_NOTES_QUERY_KEY,
+    WRITE_OFFS_QUERY_KEY,
   ].forEach((key) => queryClient.invalidateQueries({ queryKey: [key] }));
 
   if (invoice?.availableActions) {
@@ -185,6 +193,37 @@ export const useVoidCreditNote = () =>
   useCreditNoteMutation(creditNoteAPI.void);
 export const useCancelCreditNote = () =>
   useCreditNoteMutation(creditNoteAPI.cancel);
+
+// ─── Write-offs ────────────────────────────────────────────────────────────
+
+export const useWriteOffs = (params?: WriteOffParams, enabled = true) => {
+  return useQuery({
+    queryKey: [WRITE_OFFS_QUERY_KEY, params],
+    queryFn: () => writeOffAPI.getWriteOffs(params),
+    enabled,
+    // availableActions depends on live state; don't show stale buttons.
+    staleTime: 0,
+  });
+};
+
+/**
+ * Every write-off step can change the invoice (applying takes money off it), so refresh
+ * write-offs and all invoice data, including the open invoice's detail and actions.
+ */
+const useWriteOffMutation = <TVariables, TResult>(
+  mutationFn: (variables: TVariables) => Promise<TResult>,
+) => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn,
+    onSuccess: () => invalidateInvoiceData(queryClient),
+  });
+};
+
+export const useCreateWriteOff = () => useWriteOffMutation(writeOffAPI.create);
+export const useApproveWriteOff = () => useWriteOffMutation(writeOffAPI.approve);
+export const useApplyWriteOff = () => useWriteOffMutation(writeOffAPI.apply);
+export const useRejectWriteOff = () => useWriteOffMutation(writeOffAPI.reject);
 
 // ─── Settings: firm billing profile and per-case policy ────────────────────
 

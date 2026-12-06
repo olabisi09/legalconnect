@@ -76,6 +76,9 @@ import {
   RecordPaymentPayload,
   UnbilledWork,
   UpdateInvoicePayload,
+  WriteOff,
+  WriteOffParams,
+  WriteOffPayload,
 } from "@/types/billing";
 
 // Reads the current user's role at call time (not at module load), since
@@ -713,6 +716,34 @@ export const creditNoteAPI = {
   cancel: async (id: string) =>
     await apiClient
       .post<ApiResponse<CreditNote>>(`/credit-notes/${id}/cancel`)
+      .then(unwrap),
+};
+
+export const writeOffAPI = {
+  getWriteOffs: async (params?: WriteOffParams) =>
+    await apiClient
+      .get<ApiResponse<PagedResponse<WriteOff>>>("/write-offs", {
+        params,
+        paramsSerializer: repeatParams,
+      })
+      .then(unwrap),
+  approve: async (id: string) =>
+    await apiClient
+      .post<ApiResponse<WriteOff>>(`/write-offs/${id}/approve`)
+      .then(unwrap),
+  /** Takes the amount off the invoice. */
+  apply: async (id: string) =>
+    await apiClient
+      .post<ApiResponse<WriteOff>>(`/write-offs/${id}/apply`)
+      .then(unwrap),
+  reject: async (id: string) =>
+    await apiClient
+      .post<ApiResponse<WriteOff>>(`/write-offs/${id}/reject`)
+      .then(unwrap),
+  /** Starts a write-off (PENDING). It comes off the invoice only once approved and applied. */
+  create: async (payload: WriteOffPayload) =>
+    await apiClient
+      .post<ApiResponse<WriteOff>>("/write-offs", payload)
       .then(unwrap),
 };
 
