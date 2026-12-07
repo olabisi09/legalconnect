@@ -15,6 +15,7 @@ import {
   RiLogoutBoxRLine,
   RiHomeLine,
   RiUserLine,
+  RiTimeLine,
 } from "@remixicon/react";
 
 import {
@@ -63,6 +64,12 @@ const practiceNav = [
     href: "/hearings",
     icon: RiFileSearchLine,
   },
+  {
+    title: "Time & Expenses",
+    href: "/time",
+    icon: RiTimeLine,
+    permission: P.TIME_READ,
+  },
 ];
 
 const financeNav = [
@@ -70,8 +77,14 @@ const financeNav = [
     title: "Trust Accounting",
     href: "/trust",
     icon: RiGovernmentLine,
+    permission: P.TRUST_READ,
   },
-  { title: "Billing", href: "/billing", icon: RiReceiptLine },
+  {
+    title: "Billing",
+    href: "/billing",
+    icon: RiReceiptLine,
+    permission: P.BILLING_READ,
+  },
 ];
 
 const firmNav = [
@@ -79,7 +92,8 @@ const firmNav = [
     title: "Audit Logs",
     href: "/audit-logs",
     icon: RiScrollToBottomLine,
-    permission: P.REPORTING_READ,
+    // Same rule as the backend's firm audit log (AuthExpressions.ADMIN): firm admins only.
+    permission: P.ORGANIZATION_USER_INVITE,
   },
   {
     title: "Organizations",

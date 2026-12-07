@@ -1,0 +1,111 @@
+"use client";
+
+import { useState } from "react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { useSetUserRate, useUserRates } from "@/hooks/features/use-billing";
+import { formatDateTimeString, formatMoney } from "@/lib/formatter";
+
+type Person = { userId: string; name: string; rate: number | null; updatedAt: string | null };
+
+/** Every active staff member, with their rate or null (the backend lists them all). */
+function usePeople(): { people: Person[]; isLoading: boolean } {
+  const { data: rates, isLoading } = useUserRates();
+  const people = (rates ?? []).map((r) => ({
+    userId: r.userId,
+    name: r.userName ?? "—",
+    rate: r.hourlyRate,
+    updatedAt: r.updatedAt,
+  }));
+  return { people, isLoading };
+}
+
+function RateRow({ person, currency }: { person: Person; currency: string | null }) {
+  const [value, setValue] = useState(person.rate != null ? String(person.rate) : "");
+  const save = useSetUserRate();
+  const changed = value !== (person.rate != null ? String(person.rate) : "");
+
+  const submit = async (rate: number | null) => {
+    if (rate !== null && !(rate > 0)) {
+      toast.error("The rate must be above zero.");
+      return;
+    }
+    await save.mutateAsync({ userId: person.userId, hourlyRate: rate });
+    toast.success(rate === null ? `${person.name} uses the firm's rate` : `Rate saved for ${person.name}`);
+  };
+
+  return (
+    <li className="grid grid-cols-[1fr_9rem_auto] items-center gap-3 py-2.5">
+      <div className="min-w-0">
+        <p className="truncate text-[13px]">{person.name}</p>
+        <p className="font-plexmono text-[11px] text-muted-foreground">
+          {person.rate != null
+            ? `${formatMoney(person.rate, currency)}/h${person.updatedAt ? ` · set ${formatDateTimeString(person.updatedAt)}` : ""}`
+            : "Uses the firm's rate"}
+        </p>
+      </div>
+      <Input
+        type="number"
+        min={0}
+        step="0.01"
+        aria-label={`Hourly rate for ${person.name}`}
+        placeholder="Firm rate"
+        value={value}
+        onChange={(e) => setValue(e.target.value)}
+      />
+      <div className="flex gap-1.5">
+        <Button
+          size="xs"
+          variant="outline"
+          disabled={!changed || save.isPending || value.trim() === ""}
+          onClick={() => submit(Number(value))}
+        >
+          Save
+        </Button>
+        {person.rate != null ? (
+          <Button
+            size="xs"
+            variant="ghost"
+            className="text-muted-foreground"
+            disabled={save.isPending}
+            onClick={() => {
+              setValue("");
+              submit(null);
+            }}
+          >
+            Clear
+          </Button>
+        ) : null}
+      </div>
+    </li>
+  );
+}
+
+/** Per-person hourly rates, shown once the firm turns them on. Needs BILLING:WRITE. */
+export function UserRates({ currency }: { currency: string | null }) {
+  const { people, isLoading } = usePeople();
+  return (
+    <section className="grid gap-6 border-t border-border py-6 md:grid-cols-[240px_1fr]">
+      <div>
+        <h2 className="font-newsreader text-lg font-medium">Rates per person</h2>
+        <p className="mt-1 text-[13px] text-muted-foreground">
+          Used for time with no rate of its own or on its case. New time copies
+          the rate that applies when it&apos;s logged; time already logged keeps
+          its rate.
+        </p>
+      </div>
+      {isLoading ? (
+        <p className="text-sm text-muted-foreground">Loading…</p>
+      ) : !people.length ? (
+        <p className="text-sm text-muted-foreground">No one to set a rate for yet.</p>
+      ) : (
+        <ul className="divide-y divide-border">
+          {people.map((p) => (
+            <RateRow key={`${p.userId}-${p.rate ?? "none"}`} person={p} currency={currency} />
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}

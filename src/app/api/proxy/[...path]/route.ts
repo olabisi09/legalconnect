@@ -128,11 +128,12 @@ async function forwardRequest(
   path: string[],
   accessToken?: string,
 ): Promise<Response> {
-  /// Normalize the search parameters to ensure empty/null/undefined values are not included in the forwarded request
+  // Normalize the search parameters to ensure empty/null/undefined values are not included in the forwarded request.
+  // append, not set: repeated keys (e.g. ?status=SENT&status=OVERDUE) must all reach the backend.
   const cleanedParams = new URLSearchParams();
   request.nextUrl.searchParams.forEach((value, key) => {
     if (value && value.trim() !== "") {
-      cleanedParams.set(key, value);
+      cleanedParams.append(key, value);
     }
   });
 

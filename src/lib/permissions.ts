@@ -217,7 +217,10 @@ export const ROUTE_PERMISSIONS: Record<string, Permission | Permission[]> = {
   "/cases": P.CASE_READ,
   "/cases/:caseId": P.CASE_READ,
   "/cases/:caseId/edit": P.CASE_WRITE,
-  "/audit-logs": P.REPORTING_READ,
+  "/audit-logs": P.ORGANIZATION_USER_INVITE,
+  "/billing": P.BILLING_READ,
+  "/trust": P.TRUST_READ,
+  "/time": P.TIME_READ,
   // "/organizations": P.ORGANIZATION_READ,
   // "/organizations/:orgId": P.ORGANIZATION_READ,
 };
