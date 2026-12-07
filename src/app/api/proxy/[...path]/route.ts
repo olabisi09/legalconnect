@@ -128,7 +128,7 @@ async function forwardRequest(
   path: string[],
   accessToken?: string,
 ): Promise<Response> {
-  // Normalize the search parameters to ensure empty/null/undefined values are not included in the forwarded request
+  /// Normalize the search parameters to ensure empty/null/undefined values are not included in the forwarded request
   const cleanedParams = new URLSearchParams();
   request.nextUrl.searchParams.forEach((value, key) => {
     if (value && value.trim() !== "") {
