@@ -67,6 +67,7 @@ export function RecentActivity({ className }: { className?: string }) {
             size="sm"
             className="text-muted-foreground hover:text-foreground"
             render={<Link href="/audit-logs" />}
+            nativeButton={false}
           >
             See all
             <RiArrowRightSLine data-icon="inline-end" />

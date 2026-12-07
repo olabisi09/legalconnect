@@ -1,3 +1,4 @@
+import { useState } from "react";
 import {
   Popover,
   PopoverTrigger,
@@ -25,18 +26,40 @@ import { AppEmpty } from "@/components/app-empty";
 import { RiInformationLine } from "@remixicon/react";
 import type { Notification } from "@/types/notification";
 import { formatRelativeTime } from "@/lib/formatter";
+import { useRouter } from "next/navigation";
+
+/** Where a notification about a given kind of record should take you, if anywhere. */
+const linkFor = (n: Notification): string | null => {
+  switch (n.resourceType) {
+    case "INVOICE":
+      return n.resourceId ? `/billing#invoice-${n.resourceId}` : "/billing";
+    case "TRUST_PAYMENT_APPROVAL":
+    case "TRUST_HOLD":
+      return "/trust#approvals";
+    // Approvers are asked to approve; authors are told theirs was sent back or approved.
+    case "TIME_ENTRY":
+      return n.type === "APPROVAL_REQUIRED" ? "/time#approvals" : "/time#my-time";
+    case "EXPENSE":
+      return n.type === "APPROVAL_REQUIRED" ? "/time#approvals" : "/time#my-expenses";
+    default:
+      return null;
+  }
+};
 
 export function Notifications() {
   const { data, isLoading } = useNotifications();
   const { data: unreadCountData } = useNotificationUnreadCount();
   const markAsRead = useMarkNotificationAsRead();
   const markAllAsRead = useMarkAllNotificationsAsRead();
+  const router = useRouter();
+  // Controlled so a notification that links somewhere can close the panel as it goes.
+  const [open, setOpen] = useState(false);
 
   const notifications = data?.data ?? [];
   const unreadCount = unreadCountData ?? 0;
 
   return (
-    <Popover>
+    <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
         className="relative"
         render={<Button variant="outline" size="icon" />}
@@ -91,6 +114,11 @@ export function Notifications() {
                   onClick={() => {
                     if (!notification.isRead)
                       markAsRead.mutate(notification.id);
+                    const href = linkFor(notification);
+                    if (href) {
+                      setOpen(false);
+                      router.push(href);
+                    }
                   }}
                 />
               ))}

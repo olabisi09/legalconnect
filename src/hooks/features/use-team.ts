@@ -2,10 +2,12 @@ import { TeamMemberParams } from "@/types/user";
 import { teamAPI } from "@/lib/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-export const useTeamMembers = (params?: TeamMemberParams) => {
+export const useTeamMembers = (params?: TeamMemberParams, enabled = true) => {
   return useQuery({
     queryKey: ["team-members", params],
     queryFn: () => teamAPI.getMembers(params),
+    // Off for people who can't list staff (it's admin-only), to avoid a 403.
+    enabled,
   });
 };
 

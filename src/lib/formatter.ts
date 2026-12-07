@@ -137,6 +137,33 @@ export function formatFullCurrency(value: number) {
   }).format(value);
 }
 
+/**
+ * Money in the record's own currency (invoices carry the firm's currency, e.g. NGN).
+ * Falls back to a plain number with the code if the currency code isn't recognised.
+ */
+export function formatMoney(
+  value: number | null | undefined,
+  currency: string | null | undefined,
+) {
+  const amount = value ?? 0;
+  const code = currency || "NGN";
+  try {
+    return new Intl.NumberFormat(DASHBOARD_LOCALE, {
+      style: "currency",
+      currency: code,
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    }).format(amount);
+  } catch {
+    return `${code} ${amount.toFixed(2)}`;
+  }
+}
+
+/** Formats a calendar date ("2026-12-05") without shifting it across time zones. */
+export function formatCalendarDate(isoDate: string | null | undefined) {
+  return isoDate ? formatDate(isoDate.slice(0, 10)) : "—";
+}
+
 export function formatCompactNumber(value: number) {
   return new Intl.NumberFormat(DASHBOARD_LOCALE, {
     maximumFractionDigits: 1,
