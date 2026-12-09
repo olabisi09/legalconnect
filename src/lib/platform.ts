@@ -7,12 +7,14 @@ type StaffUser = {
 } | null | undefined;
 
 /**
- * LegalConnect's own staff (platform admin, support, auditor). The sign-in response is to carry
- * platformRole; until it does, platform staff are the staff accounts that belong to no firm.
+ * LegalConnect's own staff (platform admin, support, auditor), by the platformRole that sign-in
+ * returns. A session saved before sign-in carried platformRole has no such field; for those
+ * only, platform staff are the staff accounts that belong to no firm.
  */
 export function isPlatformStaff(user: StaffUser) {
   if (!user) return false;
   if (user.platformRole) return user.platformRole !== "ORG_USER";
+  if (user.platformRole === null) return false;
   return user.role !== "CLIENT" && !user.orgId;
 }
 

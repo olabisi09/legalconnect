@@ -41,6 +41,12 @@ const BUSINESS_TYPES = [
 ];
 
 const MAX_FILE = 10 * 1024 * 1024;
+
+/** Statuses in which the firm is still filling in (or fixing) its application. */
+const DRAFT = new Set(["PENDING", "UNDER_REVIEW", "REJECTED"]);
+
+const hasPayoutAccount = (m: Merchant) =>
+  Boolean(m.settlementBankName && m.settlementAccountNumber && m.settlementAccountName);
 const FILE_TYPES = ["application/pdf", "image/jpeg", "image/png"];
 
 function Section({
@@ -547,19 +553,25 @@ export function PaymentsSetup() {
         )}
       </Section>
 
-      {m && can("SUBMIT_FOR_REVIEW") ? (
+      {m && isSuperAdmin && DRAFT.has(m.merchantStatus) ? (
         <div className="mt-2 flex flex-col items-end gap-2 border-t border-border pt-6">
-          {m.missingKycDocuments.length ? (
-            <p className="text-xs text-muted-foreground">
-              Still needed: {m.missingKycDocuments.length} required document
-              {m.missingKycDocuments.length === 1 ? "" : "s"}.
-            </p>
+          {/* The backend lists SUBMIT_FOR_REVIEW only once everything is in; say what's left. */}
+          {!can("SUBMIT_FOR_REVIEW") ? (
+            <ul className="text-right text-xs text-muted-foreground">
+              {m.missingKycDocuments.length ? (
+                <li>
+                  Still needed: {m.missingKycDocuments.length} required document
+                  {m.missingKycDocuments.length === 1 ? "" : "s"}
+                </li>
+              ) : null}
+              {!hasPayoutAccount(m) ? <li>Still needed: the payout account</li> : null}
+            </ul>
           ) : null}
           <AppButton
             type="button"
             loading={submit.isPending}
             loadingText="Submitting…"
-            disabled={m.missingKycDocuments.length > 0}
+            disabled={!can("SUBMIT_FOR_REVIEW")}
             onClick={onSubmit}
           >
             {m.merchantStatus === "REJECTED" ? "Submit again" : "Submit for review"}
