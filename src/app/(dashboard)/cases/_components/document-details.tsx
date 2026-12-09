@@ -52,7 +52,7 @@ import { StatusBadge } from "@/components/status-badge";
 import { ConfidentialityBadge } from "./confidentiality-badge";
 import { UploadVersionDialog } from "./upload-version";
 import { ShareDocumentDialog } from "./share-document";
-import { ClientSharingCard } from "./client-sharing";
+import { ClientPortalSection } from "./client-sharing";
 import { formatBytes, formatDate, formatDateTimeString } from "@/lib/formatter";
 import {
   useDocumentDetail,
@@ -344,7 +344,7 @@ export function DocumentDrawer({
                   ) : null}
                 </div>
 
-                <ClientSharingCard documentId={doc.id} />
+                <ClientPortalSection doc={doc} />
 
                 {/* Metadata */}
                 <div className="mt-6 rounded-[3px] border border-border p-4">

@@ -169,6 +169,34 @@ export interface Party {
   primaryClient: boolean;
 }
 
+export const TEAM_ROLES = [
+  "LEAD_COUNSEL",
+  "LEAD_ATTORNEY",
+  "ASSOCIATE",
+  "PARALEGAL",
+  "LEGAL_ASSISTANT",
+  "OF_COUNSEL",
+  "CONTRACT_LAWYER",
+  "SUPERVISING",
+] as const;
+export type TeamRole = (typeof TEAM_ROLES)[number];
+
+/** Case access levels; FULL and READ_WRITE can change the case (hearings, deadlines, edits). */
+export const CASE_ACCESS_LEVELS = [
+  "FULL",
+  "READ_WRITE",
+  "LIMITED",
+  "READ_ONLY",
+] as const;
+export type CaseAccessLevel = (typeof CASE_ACCESS_LEVELS)[number];
+
+export interface AddTeamMemberPayload {
+  caseId: string;
+  userId: string;
+  teamRole: TeamRole;
+  accessLevel: CaseAccessLevel;
+}
+
 export interface CasePayload {
   title: string;
   description?: string;

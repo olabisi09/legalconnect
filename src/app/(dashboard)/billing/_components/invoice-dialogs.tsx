@@ -31,7 +31,7 @@ import {
   useUpdateInvoice,
   useUpdateInvoiceLine,
 } from "@/hooks/features/use-billing";
-import { formatMoney } from "@/lib/formatter";
+import { formatMoney, localToday } from "@/lib/formatter";
 import {
   type Invoice,
   type InvoiceLineItem,
@@ -47,7 +47,7 @@ type DialogProps = {
   onOpenChange: (open: boolean) => void;
 };
 
-const today = () => new Date().toISOString().slice(0, 10);
+const today = localToday;
 
 /** Positive number from a text input, or null. */
 const toAmount = (value: string) => {

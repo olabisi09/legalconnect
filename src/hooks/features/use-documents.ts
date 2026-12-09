@@ -143,3 +143,16 @@ export const useRemoveEthicalWall = () => {
     },
   });
 };
+
+/** Accept or turn down a client's upload; the error shows in the drawer. */
+export const useClientReview = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: documentAPI.clientReview,
+    onError: () => {},
+    onSuccess: (_, { id }) => {
+      queryClient.invalidateQueries({ queryKey: [DOCUMENTS_QUERY_KEY] });
+      queryClient.invalidateQueries({ queryKey: ["document", id] });
+    },
+  });
+};

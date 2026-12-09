@@ -14,7 +14,7 @@ import { formatDateString, parseIsoCalendarDate } from "@/lib/formatter";
 import { RiCalendarCheckLine } from "@remixicon/react";
 
 function daysUntil(dueDate: string): number {
-  const due = parseIsoCalendarDate(dueDate.slice(0, 10));
+  const due = parseIsoCalendarDate(dueDate);
   const now = new Date();
   now.setHours(12, 0, 0, 0);
   return Math.round((due.getTime() - now.getTime()) / 86_400_000);

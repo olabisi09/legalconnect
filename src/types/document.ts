@@ -1,4 +1,4 @@
-export interface CaseDocument {
+export interface CaseDocument extends ClientDocumentFields {
   id: string;
   caseId: string;
   orgId: string;
@@ -94,4 +94,24 @@ export interface DocumentShare {
   expiresAt: string | null;
   revoked: boolean;
   revokedAt: string | null;
+}
+
+export type ClientReviewStatus = "PENDING_REVIEW" | "ACCEPTED" | "REJECTED";
+
+/** Fields on staff document responses about the case's portal clients. */
+export interface ClientDocumentFields {
+  /** FIRM, or CLIENT for a document a portal client uploaded. */
+  source?: "FIRM" | "CLIENT";
+  clientUploadedBy?: string | null;
+  clientReviewStatus?: ClientReviewStatus | null;
+  clientReviewReason?: string | null;
+  clientReviewedAt?: string | null;
+  /** Whether the case's portal clients can see it now. */
+  sharedWithClient?: boolean;
+}
+
+export interface ClientReviewPayload {
+  id: string;
+  decision: "ACCEPTED" | "REJECTED";
+  reason?: string;
 }

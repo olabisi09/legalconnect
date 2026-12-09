@@ -9,7 +9,7 @@ import {
   formatDateTimeString,
 } from "@/lib/formatter";
 import { cn } from "@/lib/utils";
-import { Party, Team, Deadline, Transition } from "@/types/case";
+import { Party, Deadline, Transition } from "@/types/case";
 import { CaseDocument } from "@/types/document";
 import {
   RiArrowUpDownLine,
@@ -17,7 +17,6 @@ import {
   RiCalendarLine,
   RiMailLine,
   RiPhoneLine,
-  RiShieldLine,
   RiStarFill,
   RiUserLine,
 } from "@remixicon/react";
@@ -81,50 +80,6 @@ export const partyColumns: ColumnDef<DataTableFeatures, Party>[] = [
             </span>
           )}
           {!party.email && !party.phone && "—"}
-        </div>
-      );
-    },
-  },
-];
-
-export const teamColumns: ColumnDef<DataTableFeatures, Team>[] = [
-  {
-    accessorKey: "userId",
-    header: "Member",
-    cell: ({ row }) => (
-      <div className="flex items-center gap-2.5">
-        <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted">
-          <RiUserLine className="size-4" />
-        </div>
-        <span className="font-medium text-muted-foreground">
-          {row.original.userId}
-        </span>
-      </div>
-    ),
-  },
-  {
-    accessorKey: "teamRole",
-    header: "Role",
-    cell: ({ row }) => (
-      <span className="text-muted-foreground">{row.original.teamRole}</span>
-    ),
-  },
-  {
-    accessorKey: "accessLevel",
-    header: "Access",
-    cell: ({ row }) => {
-      const member = row.original;
-      return (
-        <div className="flex flex-col items-start gap-1">
-          <Badge variant="secondary" className="text-xs font-normal">
-            {member.accessLevel}
-          </Badge>
-          {member.ethicalWall && (
-            <span className="flex items-center gap-1 text-xs text-red-700">
-              <RiShieldLine className="size-3.5" />
-              Ethical wall
-            </span>
-          )}
         </div>
       );
     },
@@ -299,13 +254,9 @@ export const documentColumns: ColumnDef<DataTableFeatures, CaseDocument>[] = [
     ),
   },
   {
-    accessorKey: "uploadedBy",
-    header: "Uploaded by",
-    cell: ({ row }) => (
-      <span className="text-sm text-foreground">
-        {row.getValue("uploadedBy")}
-      </span>
-    ),
+    id: "client",
+    header: "Client",
+    cell: ({ row }) => <ClientColumn doc={row.original} />,
   },
   {
     accessorKey: "updatedAt",
@@ -317,6 +268,45 @@ export const documentColumns: ColumnDef<DataTableFeatures, CaseDocument>[] = [
     ),
   },
 ];
+
+const REVIEW_BADGE: Record<string, { label: string; className: string }> = {
+  PENDING_REVIEW: {
+    label: "To review",
+    className: "border-amber-200 bg-amber-50 text-amber-800",
+  },
+  ACCEPTED: {
+    label: "Accepted",
+    className: "border-green-200 bg-green-50 text-green-800",
+  },
+  REJECTED: {
+    label: "Turned down",
+    className: "border-red-200 bg-red-50 text-red-700",
+  },
+};
+
+/** Whether the client uploaded it (and its review), or whether they can see it. */
+function ClientColumn({ doc }: { doc: CaseDocument }) {
+  if (doc.source === "CLIENT") {
+    const review = REVIEW_BADGE[doc.clientReviewStatus ?? ""];
+    return (
+      <div className="flex flex-col items-start gap-1">
+        <span className="text-xs text-muted-foreground">From the client</span>
+        {review ? (
+          <Badge variant="outline" className={review.className}>
+            {review.label}
+          </Badge>
+        ) : null}
+      </div>
+    );
+  }
+  return doc.sharedWithClient ? (
+    <Badge variant="outline" className="border-blue-200 bg-blue-50 text-blue-800">
+      Shared
+    </Badge>
+  ) : (
+    <span className="text-xs text-muted-foreground">—</span>
+  );
+}
 
 export function partyDisplayName(party: Party) {
   if (party.entityType === "INDIVIDUAL") {

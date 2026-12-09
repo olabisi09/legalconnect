@@ -25,7 +25,7 @@ import {
   RiShieldCheckLine,
   RiUserLine,
 } from "@remixicon/react";
-import { useParams, useRouter } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import {
   ChangeStageModal,
   StageMode,
@@ -53,10 +53,25 @@ import { P } from "@/lib/permissions";
 import {
   deadlineColumns,
   partyColumns,
-  teamColumns,
   transitionColumns,
   documentColumns,
 } from "../case-utils";
+import { CaseTeam, JoinTeamPrompt } from "../_components/case-team";
+import { CaseMessages } from "../_components/case-messages";
+import { useCaseAccess } from "@/hooks/use-case-access";
+
+const CASE_TABS = [
+  "parties",
+  "team",
+  "messages",
+  "deadlines",
+  "notes",
+  "transitions",
+  "documents",
+  "time",
+  "billing",
+  "trust",
+];
 
 export default function CaseDetails() {
   const params = useParams<{ id: string }>();
@@ -76,10 +91,22 @@ export default function CaseDetails() {
   const [applyHoldOpen, setApplyHoldOpen] = useState(false);
   const [removeHoldOpen, setRemoveHoldOpen] = useState(false);
   const [addDeadlineOpen, setAddDeadlineOpen] = useState(false);
-  const [currentDocId, setCurrentDocId] = useState("");
-  const [documentDetailOpen, setDocumentDetailOpen] = useState(false);
   const [uploadDocumentOpen, setUploadDocumentOpen] = useState(false);
   const { has } = usePermission();
+  const access = useCaseAccess(caseDetail);
+
+  // The tab and an open document live in the URL, so notices can link to them.
+  const searchParams = useSearchParams();
+  const tabParam = searchParams.get("tab") ?? "";
+  const tab = CASE_TABS.includes(tabParam) ? tabParam : "parties";
+  const openDocId = searchParams.get("doc") ?? "";
+  const setQuery = (next: { tab?: string; doc?: string | null }) => {
+    const q = new URLSearchParams(searchParams.toString());
+    if (next.tab !== undefined) q.set("tab", next.tab);
+    if (next.doc) q.set("doc", next.doc);
+    else if (next.doc === null) q.delete("doc");
+    router.replace(`?${q.toString()}`, { scroll: false });
+  };
 
   if (isLoading) {
     return (
@@ -234,9 +261,13 @@ export default function CaseDetails() {
         </section>
       </div>
 
+      {access.needsToJoin && caseDetail ? (
+        <JoinTeamPrompt caseDetail={caseDetail} />
+      ) : null}
+
       {/* Tabs */}
       <div className="mt-6">
-        <Tabs defaultValue="parties">
+        <Tabs value={tab} onValueChange={(v) => setQuery({ tab: String(v) })}>
           <TabsList variant="line">
             <TabsTrigger value="parties">
               Parties (
@@ -245,6 +276,7 @@ export default function CaseDetails() {
             <TabsTrigger value="team">
               Team ({caseDetail?.teamCount ?? caseDetail?.team?.length ?? 0})
             </TabsTrigger>
+            <TabsTrigger value="messages">Messages</TabsTrigger>
             <TabsTrigger value="deadlines">
               Deadlines ({caseDetail?.deadlines?.length ?? 0})
             </TabsTrigger>
@@ -279,11 +311,19 @@ export default function CaseDetails() {
 
           {/* Team */}
           <TabsContent value="team" className="mt-4">
-            <DataTable
-              columns={teamColumns}
-              data={caseDetail?.team ?? []}
-              emptyText="No team members assigned."
-            />
+            {caseDetail ? <CaseTeam caseDetail={caseDetail} /> : null}
+          </TabsContent>
+
+          {/* Messages */}
+          <TabsContent value="messages" className="mt-4">
+            {caseDetail?.id ? (
+              <CaseMessages
+                caseId={caseDetail.id}
+                documents={documents}
+                canSend={access.canWrite}
+                onOpenDocument={(id) => setQuery({ doc: id })}
+              />
+            ) : null}
           </TabsContent>
 
           {/* Deadlines */}
@@ -346,13 +386,15 @@ export default function CaseDetails() {
 
           {/* Documents */}
           <TabsContent value="documents" className="mt-4">
-            <div className="mb-3 flex justify-end">
-              <UploadDocumentModal
-                caseId={caseDetail?.id}
-                open={uploadDocumentOpen}
-                setOpen={setUploadDocumentOpen}
-              />
-            </div>
+            {access.canWrite ? (
+              <div className="mb-3 flex justify-end">
+                <UploadDocumentModal
+                  caseId={caseDetail?.id}
+                  open={uploadDocumentOpen}
+                  setOpen={setUploadDocumentOpen}
+                />
+              </div>
+            ) : null}
             <DataTable
               columns={documentColumns}
               data={documents}
@@ -361,18 +403,17 @@ export default function CaseDetails() {
                   title="No documents"
                   description="No documents uploaded for this case"
                 >
-                  <Button onClick={() => setUploadDocumentOpen(true)}>
-                    <RiAddLine />
-                    Add document
-                  </Button>
+                  {access.canWrite ? (
+                    <Button onClick={() => setUploadDocumentOpen(true)}>
+                      <RiAddLine />
+                      Add document
+                    </Button>
+                  ) : null}
                 </AppEmpty>
               }
               loading={isDocumentsLoading}
               isRowClickable
-              onRowClick={(row) => {
-                setCurrentDocId(row.id);
-                setDocumentDetailOpen(true);
-              }}
+              onRowClick={(row) => setQuery({ doc: row.id })}
             />
           </TabsContent>
           {/* Billing */}
@@ -452,9 +493,9 @@ export default function CaseDetails() {
       />
       <DocumentDrawer
         caseId={caseDetail?.id}
-        documentId={currentDocId}
-        open={documentDetailOpen}
-        onOpenChange={setDocumentDetailOpen}
+        documentId={openDocId}
+        open={!!openDocId}
+        onOpenChange={(o) => !o && setQuery({ doc: null })}
       />
     </div>
   );

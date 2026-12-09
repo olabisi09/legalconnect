@@ -4,7 +4,31 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="25e4923a-d83a-441c-93bf-23b3e3a10041" name="Changes" comment="" />
+    <list default="true" id="25e4923a-d83a-441c-93bf-23b3e3a10041" name="Changes" comment="">
+      <change afterPath="$PROJECT_DIR$/src/app/(dashboard)/cases/_components/case-messages.tsx" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/app/(dashboard)/cases/_components/case-team.tsx" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/hooks/features/use-messages.ts" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/hooks/use-case-access.ts" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/types/message.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/app/(dashboard)/billing/_components/billing-columns.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/app/(dashboard)/billing/_components/billing-columns.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/app/(dashboard)/billing/_components/invoice-dialogs.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/app/(dashboard)/billing/_components/invoice-dialogs.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/app/(dashboard)/cases/[id]/page.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/app/(dashboard)/cases/[id]/page.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/app/(dashboard)/cases/_components/client-sharing.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/app/(dashboard)/cases/_components/client-sharing.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/app/(dashboard)/cases/_components/document-details.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/app/(dashboard)/cases/_components/document-details.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/app/(dashboard)/cases/case-utils.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/app/(dashboard)/cases/case-utils.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/app/(dashboard)/dashboard/_components/notifications.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/app/(dashboard)/dashboard/_components/notifications.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/app/(dashboard)/dashboard/_components/upcoming-deadlines.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/app/(dashboard)/dashboard/_components/upcoming-deadlines.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/app/(dashboard)/hearings/_components/hearing-drawer.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/app/(dashboard)/hearings/_components/hearing-drawer.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/app/(dashboard)/time/_components/time-dialogs.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/app/(dashboard)/time/_components/time-dialogs.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/app/(dashboard)/trust/_components/trust-dialogs.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/app/(dashboard)/trust/_components/trust-dialogs.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/hooks/features/use-cases.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/hooks/features/use-cases.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/hooks/features/use-documents.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/hooks/features/use-documents.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/lib/api.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/lib/api.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/lib/formatter.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/lib/formatter.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/types/case.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/types/case.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/types/document.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/types/document.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/types/notification.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/types/notification.ts" afterDir="false" />
+    </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
     <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
@@ -26,6 +50,11 @@
     </assistant-settings>
   </component>
   <component name="Git.Settings">
+    <option name="RECENT_BRANCH_BY_REPOSITORY">
+      <map>
+        <entry key="$PROJECT_DIR$" value="main" />
+      </map>
+    </option>
     <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$" />
   </component>
   <component name="GitHubPullRequestSearchHistory"><![CDATA[{
@@ -34,10 +63,31 @@
     "assignee": "bornbylove"
   }
 }]]></component>
+  <component name="GitHubPullRequestState"><![CDATA[{
+  "prStates": [
+    {
+      "id": {
+        "id": "PR_kwDOTyeCls8AAAABVb6M2w",
+        "number": 2
+      },
+      "lastSeen": 1796820289624
+    }
+  ]
+}]]></component>
   <component name="GithubPullRequestsUISettings"><![CDATA[{
   "selectedUrlAndAccountId": {
     "url": "https://github.com/olabisi09/legalconnect.git",
     "accountId": "82a8a812-ca7d-41cd-bed6-10d6d2bf81ca"
+  },
+  "recentNewPullRequestHead": {
+    "server": {
+      "useHttp": false,
+      "host": "github.com",
+      "port": null,
+      "suffix": null
+    },
+    "owner": "olabisi09",
+    "repository": "legalconnect"
   }
 }]]></component>
   <component name="McpProjectServerCommands">
@@ -46,23 +96,23 @@
   </component>
   <component name="NextEditCompletionFeaturesState">
     <decayedCancelled>
-      <entry key="MS100" value="1.002646444750527" />
-      <entry key="MS500" value="1.9300982281636847" />
-      <entry key="S2" value="4.941045964419845" />
-      <entry key="S5" value="6.525157327584044" />
-      <entry key="S10" value="7.211777739968014" />
-      <entry key="S30" value="7.7249771448860125" />
-      <entry key="S60" value="7.860886637275974" />
-      <entry key="M2" value="7.931636882110746" />
-      <entry key="M5" value="8.92739652602592" />
-      <entry key="M10" value="19.107669516001476" />
-      <entry key="M15" value="34.07611800464181" />
-      <entry key="M30" value="70.46280668927206" />
-      <entry key="H1" value="105.64699116425903" />
-      <entry key="H2" value="130.78258828396375" />
-      <entry key="H4" value="153.94783871605594" />
-      <entry key="D1" value="360.7807243754154" />
-      <entry key="W1" value="529.7310626074468" />
+      <entry key="MS100" value="1.0" />
+      <entry key="MS500" value="1.0000001159475802" />
+      <entry key="S2" value="1.0438004264154797" />
+      <entry key="S5" value="2.2777231899690653" />
+      <entry key="S10" value="5.301251437629918" />
+      <entry key="S30" value="11.398237937335134" />
+      <entry key="S60" value="17.498270613078763" />
+      <entry key="M2" value="26.955058560072057" />
+      <entry key="M5" value="38.90348288580187" />
+      <entry key="M10" value="44.784325696977994" />
+      <entry key="M15" value="47.069119277822196" />
+      <entry key="M30" value="50.56064535707665" />
+      <entry key="H1" value="58.05506634811054" />
+      <entry key="H2" value="77.32911022989153" />
+      <entry key="H4" value="120.62508849161206" />
+      <entry key="D1" value="400.1159726382583" />
+      <entry key="W1" value="867.5824356377839" />
     </decayedCancelled>
     <decayedSelected>
       <entry key="MS100" value="0.0" />
@@ -71,36 +121,36 @@
       <entry key="S5" value="0.0" />
       <entry key="S10" value="0.0" />
       <entry key="S30" value="0.0" />
-      <entry key="S60" value="0.0" />
-      <entry key="M2" value="3.4453825934211135E-255" />
-      <entry key="M5" value="1.640193105824496E-102" />
-      <entry key="M10" value="1.2807002404249375E-51" />
-      <entry key="M15" value="1.1793199916697499E-34" />
-      <entry key="M30" value="1.0859650048089721E-17" />
-      <entry key="H1" value="3.295398314026646E-9" />
-      <entry key="H2" value="5.740555995743469E-5" />
-      <entry key="H4" value="0.0075766456930118145" />
-      <entry key="D1" value="0.44317932987885456" />
-      <entry key="W1" value="0.8902487173761819" />
+      <entry key="S60" value="3.57846E-318" />
+      <entry key="M2" value="1.8916787237558085E-159" />
+      <entry key="M5" value="3.24144719948405E-64" />
+      <entry key="M10" value="1.8004019549767358E-32" />
+      <entry key="M15" value="6.869307914127824E-22" />
+      <entry key="M30" value="2.6209364574761893E-11" />
+      <entry key="H1" value="5.119508235637665E-6" />
+      <entry key="H2" value="0.002262633031839073" />
+      <entry key="H4" value="0.04756764242124231" />
+      <entry key="D1" value="0.6910291017567654" />
+      <entry key="W1" value="1.6379602955735268" />
     </decayedSelected>
     <decayedShown>
-      <entry key="MS100" value="0.8730736917052204" />
-      <entry key="MS500" value="1.890397586475625" />
-      <entry key="S2" value="4.920642863319104" />
-      <entry key="S5" value="6.514826297554858" />
-      <entry key="S10" value="7.206144391234573" />
-      <entry key="S30" value="7.7229830567247495" />
-      <entry key="S60" value="7.859874208795896" />
-      <entry key="M2" value="7.931125589847966" />
-      <entry key="M5" value="8.927069553877542" />
-      <entry key="M10" value="19.1071067238135" />
-      <entry key="M15" value="34.07542280470929" />
-      <entry key="M30" value="70.46211319659103" />
-      <entry key="H1" value="105.64648923070165" />
-      <entry key="H2" value="130.78234150673242" />
-      <entry key="H4" value="153.9552410981381" />
-      <entry key="D1" value="361.22383332238115" />
-      <entry key="W1" value="530.6212955293666" />
+      <entry key="MS100" value="0.637280313659631" />
+      <entry key="MS500" value="0.9138315647368596" />
+      <entry key="S2" value="1.0213414372631244" />
+      <entry key="S5" value="2.2663414512974085" />
+      <entry key="S10" value="5.292598214743563" />
+      <entry key="S30" value="11.393132421931629" />
+      <entry key="S60" value="17.49390466837367" />
+      <entry key="M2" value="26.95120116146201" />
+      <entry key="M5" value="38.90104755140224" />
+      <entry key="M10" value="44.78288440445653" />
+      <entry key="M15" value="47.068100175613246" />
+      <entry key="M30" value="50.56008982910527" />
+      <entry key="H1" value="58.054737840417275" />
+      <entry key="H2" value="77.33113795175937" />
+      <entry key="H4" value="120.672467576825" />
+      <entry key="D1" value="400.80689203546467" />
+      <entry key="W1" value="869.2203645168149" />
     </decayedShown>
   </component>
   <component name="ProjectColorInfo"><![CDATA[{
@@ -121,7 +171,7 @@
     "RunOnceActivity.typescript.service.memoryLimit.init": "true",
     "codeWithMe.voiceChat.enabledByDefault": "false",
     "dart.analysis.tool.window.visible": "false",
-    "git-widget-placeholder": "main",
+    "git-widget-placeholder": "falodun__ebenezer__dev",
     "js.debugger.nextJs.config.created.client": "true",
     "js.debugger.nextJs.config.created.server": "true",
     "kotlin-language-version-configured": "true",

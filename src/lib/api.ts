@@ -49,6 +49,7 @@ import {
   CaseParams,
   CasePayload,
   CaseStage,
+  AddTeamMemberPayload,
 } from "@/types/case";
 import {
   FirmProfilePayload,
@@ -65,6 +66,11 @@ import {
   NotificationTypeInfo,
 } from "@/types/notification";
 import { Event, EventPayload } from "@/types/event";
+import type {
+  CaseMessage,
+  MessageVisibility,
+  SendCaseMessagePayload,
+} from "@/types/message";
 import {
   AcceptInvitationPayload,
   InvitePayload,
@@ -79,6 +85,7 @@ import {
   RegisterDocumentPayload,
   ShareDocumentPayload,
   DocumentShare,
+  ClientReviewPayload,
   TransitionPayload,
   UploadFilePayload,
 } from "@/types/document";
@@ -304,6 +311,19 @@ export const caseAPI = {
         ApiResponse<{ message: string }>
       >(`/cases/${caseId}/deadlines`, rest)
       .then(unwrap),
+  /** Firm admins can do these on any case in the firm; others need to be on its team. */
+  addTeamMember: async ({ caseId, ...rest }: AddTeamMemberPayload) =>
+    await apiClient
+      .post<ApiResponse<CaseDetail>>(`/cases/${caseId}/team`, rest)
+      .then(unwrap),
+  removeTeamMember: async ({ caseId, userId }: { caseId: string; userId: string }) =>
+    await apiClient
+      .delete<ApiResponse<CaseDetail>>(`/cases/${caseId}/team/${userId}`)
+      .then(unwrap),
+  assignStandingTeam: async ({ caseId, teamId }: { caseId: string; teamId: string }) =>
+    await apiClient
+      .post<ApiResponse<CaseDetail>>(`/cases/${caseId}/team/assign-team/${teamId}`)
+      .then(unwrap),
   getCaseLinks: async (params?: CaseLinkParams) =>
     await apiClient
       .get<ApiResponse<PagedResponse<CaseLink>>>("/case-links", { params })
@@ -390,6 +410,11 @@ export const documentAPI = {
     await apiClient
       .get<ApiResponse<DocumentShare[]>>(`/documents/${docId}/shares`)
       .then(unwrap),
+  /** A client's upload: accept it, or turn it down with a reason the client sees. */
+  clientReview: async ({ id, ...payload }: ClientReviewPayload) =>
+    await apiClient
+      .post<ApiResponse<CaseDocument>>(`/documents/${id}/client-review`, payload)
+      .then(unwrap),
   revokeShare: async ({ id, shareId }: { id: string; shareId: string }) =>
     await apiClient
       .delete<ApiResponse<unknown>>(`/documents/${id}/shares/${shareId}`)
@@ -473,6 +498,65 @@ export const orgAPI = {
     await apiClient
       .put<ApiResponse<PasswordPolicy>>("/admin/password-policy", policy)
       .then(unwrap),
+};
+
+/** Everyone in the caller's firm, for any firm user (GET /users). */
+export interface DirectoryUser {
+  id: string;
+  email: string;
+  firstName: string | null;
+  lastName: string | null;
+  role: string | null;
+}
+
+export const directoryAPI = {
+  search: async (params?: { query?: string; page?: number; size?: number }) =>
+    await apiClient
+      .get<ApiResponse<PagedResponse<DirectoryUser>>>("/users", { params })
+      .then(unwrap),
+};
+
+/** Standing teams (TEAM:READ), to copy onto a case team. */
+export const standingTeamAPI = {
+  list: async () =>
+    await apiClient
+      .get<ApiResponse<PagedResponse<{ id: string; name: string; memberCount?: number }>>>(
+        "/teams",
+        { params: { page: 0, size: 100 } },
+      )
+      .then(unwrap),
+};
+
+export const messageAPI = {
+  /** Newest first. */
+  list: async ({
+    caseId,
+    ...params
+  }: {
+    caseId: string;
+    page?: number;
+    size?: number;
+    visibility?: MessageVisibility;
+  }) =>
+    await apiClient
+      .get<ApiResponse<PagedResponse<CaseMessage>>>(`/cases/${caseId}/messages`, {
+        params,
+      })
+      .then(unwrap),
+  send: async ({ caseId, ...payload }: SendCaseMessagePayload) =>
+    await apiClient
+      .post<ApiResponse<CaseMessage>>(`/cases/${caseId}/messages`, payload)
+      .then(unwrap),
+  edit: async ({ id, content }: { id: string; content: string }) =>
+    await apiClient
+      .put<ApiResponse<CaseMessage>>(`/messages/${id}`, { content })
+      .then(unwrap),
+  remove: async (id: string) => {
+    await apiClient.delete(`/messages/${id}`);
+  },
+  markRead: async (id: string) => {
+    await apiClient.post(`/messages/${id}/read`);
+  },
 };
 
 export const teamAPI = {

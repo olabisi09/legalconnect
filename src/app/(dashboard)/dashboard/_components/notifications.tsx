@@ -15,6 +15,7 @@ import {
   RiFolderLine,
   RiShieldCheckLine,
   RiCheckDoubleLine,
+  RiChat3Line,
 } from "@remixicon/react";
 import {
   useMarkAllNotificationsAsRead,
@@ -41,8 +42,16 @@ const linkFor = (n: Notification): string | null => {
       return n.type === "APPROVAL_REQUIRED" ? "/time#approvals" : "/time#my-time";
     case "EXPENSE":
       return n.type === "APPROVAL_REQUIRED" ? "/time#approvals" : "/time#my-expenses";
+    // A client wrote on a case.
+    case "MESSAGE":
+      return n.caseId ? `/cases/${n.caseId}?tab=messages` : null;
+    // A client uploaded a document (CLIENT_DOCUMENT_UPLOAD): open it for review.
+    case "DOCUMENT":
+      return n.caseId
+        ? `/cases/${n.caseId}?tab=documents${n.resourceId ? `&doc=${n.resourceId}` : ""}`
+        : null;
     default:
-      return null;
+      return n.caseId ? `/cases/${n.caseId}` : null;
   }
 };
 
@@ -139,6 +148,7 @@ export function Notifications() {
 
 function getNotificationIcon(type: string) {
   const t = type.toLowerCase();
+  if (t.includes("message")) return <RiChat3Line className="h-4 w-4" />;
   if (t.includes("document")) return <RiFileLine className="h-4 w-4" />;
   if (t.includes("invite") || t.includes("team") || t.includes("user"))
     return <RiUserAddLine className="h-4 w-4" />;

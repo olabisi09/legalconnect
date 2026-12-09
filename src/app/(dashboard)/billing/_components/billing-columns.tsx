@@ -1,5 +1,5 @@
 import { TableColumnDef } from "@/components/data-table-features";
-import { formatCalendarDate, formatMoney } from "@/lib/formatter";
+import { formatCalendarDate, formatMoney, localToday } from "@/lib/formatter";
 import type { CreditNote, Invoice } from "@/types/billing";
 import { CreditNoteStatusBadge, InvoiceStatusBadge } from "./billing-badges";
 
@@ -33,7 +33,7 @@ const isPastDue = (invoice: Invoice) =>
   !!invoice.dueDate &&
   invoice.amountDue > 0 &&
   ["SENT", "PARTIALLY_PAID", "OVERDUE"].includes(invoice.status) &&
-  invoice.dueDate.slice(0, 10) < new Date().toISOString().slice(0, 10);
+  invoice.dueDate.slice(0, 10) < localToday();
 
 export const invoiceColumns: Array<TableColumnDef<Invoice>> = [
   {
