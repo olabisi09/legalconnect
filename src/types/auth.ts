@@ -31,6 +31,8 @@ export interface UserInfo {
   orgName: string | null;
   mfaRequired: boolean;
   permissions: Permission[];
+  /** ORG_USER, or a LegalConnect staff role (PLATFORM_ADMIN, PLATFORM_SUPPORT, PLATFORM_AUDITOR). */
+  platformRole?: string | null;
 }
 
 export interface RegisterResponse {

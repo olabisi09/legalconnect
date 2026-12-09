@@ -18,6 +18,15 @@ import {
   UserProfileResponse,
 } from "../types/profile";
 import { AuditLog } from "@/types/admin";
+import type {
+  BusinessInfoPayload,
+  KycDocumentType,
+  KycDocumentTypeInfo,
+  Merchant,
+  SettlementChange,
+  SettlementPayload,
+  TrustCollectionRequest,
+} from "@/types/merchant";
 import {
   Case,
   CaseDetail,
@@ -26,7 +35,7 @@ import {
   CaseLinkPayload,
   CaseParams,
   CasePayload,
-  CaseStatus,
+  CaseStage,
 } from "@/types/case";
 import {
   Organization,
@@ -230,16 +239,42 @@ export const caseAPI = {
       .delete<ApiResponse<{ message: string }>>(`/cases/${caseId}`)
       .then(unwrap),
 
-  changeStatus: async ({
+  /** A move the case type allows (one of nextStages). */
+  transitionCase: async ({
     caseId,
     ...rest
   }: {
     caseId: string;
-    status: CaseStatus;
+    newStage: CaseStage;
+    reason?: string;
+  }) =>
+    await apiClient
+      .post<ApiResponse<CaseDetail>>(`/cases/${caseId}/transitions`, rest)
+      .then(unwrap),
+
+  /** Any stage, recorded as an override; needs a reason. */
+  overrideStage: async ({
+    caseId,
+    ...rest
+  }: {
+    caseId: string;
+    newStage: CaseStage;
     reason: string;
   }) =>
     await apiClient
-      .patch<ApiResponse<any>>(`/cases/${caseId}/status`, rest)
+      .post<ApiResponse<CaseDetail>>(`/cases/${caseId}/override-stage`, rest)
+      .then(unwrap),
+
+  addNote: async ({
+    caseId,
+    ...rest
+  }: {
+    caseId: string;
+    content: string;
+    isPrivate: boolean;
+  }) =>
+    await apiClient
+      .post<ApiResponse<unknown>>(`/cases/${caseId}/notes`, rest)
       .then(unwrap),
 
   applyLegalHold: async ({
@@ -1219,5 +1254,156 @@ export const expenseAPI = {
   removeReceipt: async (id: string) =>
     await apiClient
       .delete<ApiResponse<Expense>>(`/expenses/${id}/receipt`)
+      .then(unwrap),
+};
+
+/** The firm's own payment application. Changes are for the firm's super admin only. */
+export const merchantAPI = {
+  get: async (orgId: string) =>
+    await apiClient
+      .get<ApiResponse<Merchant | null>>(`/organizations/${orgId}/merchant`)
+      .then(unwrap),
+  documentTypes: async (orgId: string) =>
+    await apiClient
+      .get<ApiResponse<KycDocumentTypeInfo[]>>(
+        `/organizations/${orgId}/merchant/kyc/document-types`,
+      )
+      .then(unwrap),
+  saveBusinessInfo: async ({ orgId, ...payload }: BusinessInfoPayload & { orgId: string }) =>
+    await apiClient
+      .post<ApiResponse<Merchant>>(`/organizations/${orgId}/merchant/business-info`, payload)
+      .then(unwrap),
+  /** PDF, JPEG or PNG up to 10 MB, while the application is still being filled in. */
+  uploadDocument: async ({
+    orgId,
+    documentType,
+    file,
+  }: {
+    orgId: string;
+    documentType: KycDocumentType;
+    file: File;
+  }) => {
+    const form = new FormData();
+    form.append("documentType", documentType);
+    form.append("file", file);
+    return await apiClient
+      .post<ApiResponse<Merchant>>(`/organizations/${orgId}/merchant/kyc/documents`, form)
+      .then(unwrap);
+  },
+  removeDocument: async ({ orgId, id }: { orgId: string; id: string }) =>
+    await apiClient
+      .delete<ApiResponse<Merchant>>(`/organizations/${orgId}/merchant/kyc/documents/${id}`)
+      .then(unwrap),
+  downloadDocument: async ({ orgId, id }: { orgId: string; id: string }) =>
+    await apiClient
+      .get<Blob>(`/organizations/${orgId}/merchant/kyc/documents/${id}/file`, {
+        responseType: "blob",
+      })
+      .then(saveFileResponse, readBlobError),
+  /** Submits, or resubmits after a rejection. 400 KYC_DOCUMENTS_MISSING until every required file is in. */
+  submit: async (orgId: string) =>
+    await apiClient
+      .post<ApiResponse<Merchant>>(`/organizations/${orgId}/merchant/submit`)
+      .then(unwrap),
+  /** Before approval this applies at once; after, it becomes a change for the platform to approve. */
+  updateSettlement: async ({ orgId, ...payload }: SettlementPayload & { orgId: string }) =>
+    await apiClient
+      .put<ApiResponse<Merchant>>(`/organizations/${orgId}/merchant/settlement`, payload)
+      .then(unwrap),
+  cancelSettlementChange: async (orgId: string) =>
+    await apiClient
+      .delete<ApiResponse<Merchant>>(`/organizations/${orgId}/merchant/settlement-change`)
+      .then(unwrap),
+};
+
+/** LegalConnect's own review of firms' payment applications (platform staff only). */
+export const platformAPI = {
+  merchants: async (params: { status?: string; page?: number; size?: number }) =>
+    await apiClient
+      .get<ApiResponse<PagedResponse<Merchant>>>("/admin/platform/merchants", { params })
+      .then(unwrap),
+  merchant: async (orgId: string) =>
+    await apiClient
+      .get<ApiResponse<Merchant>>(`/admin/platform/organizations/${orgId}/merchant`)
+      .then(unwrap),
+  approve: async (orgId: string) =>
+    await apiClient
+      .post<ApiResponse<Merchant>>(`/admin/platform/organizations/${orgId}/merchant/approve`)
+      .then(unwrap),
+  reject: async ({ orgId, reason }: { orgId: string; reason: string }) =>
+    await apiClient
+      .post<ApiResponse<Merchant>>(`/admin/platform/organizations/${orgId}/merchant/reject`, {
+        reason,
+      })
+      .then(unwrap),
+  recordSettlementRef: async ({
+    orgId,
+    providerSettlementRef,
+  }: {
+    orgId: string;
+    providerSettlementRef: string;
+  }) =>
+    await apiClient
+      .put<ApiResponse<Merchant>>(
+        `/admin/platform/organizations/${orgId}/merchant/settlement-account`,
+        { providerSettlementRef },
+      )
+      .then(unwrap),
+  activateSandbox: async (orgId: string) =>
+    await apiClient
+      .post<ApiResponse<Merchant>>(
+        `/admin/platform/organizations/${orgId}/merchant/activate-sandbox`,
+      )
+      .then(unwrap),
+  promoteProduction: async (orgId: string) =>
+    await apiClient
+      .post<ApiResponse<Merchant>>(
+        `/admin/platform/organizations/${orgId}/merchant/promote-production`,
+      )
+      .then(unwrap),
+  downloadDocument: async ({ orgId, id }: { orgId: string; id: string }) =>
+    await apiClient
+      .get<Blob>(`/admin/platform/organizations/${orgId}/merchant/kyc/documents/${id}/file`, {
+        responseType: "blob",
+      })
+      .then(saveFileResponse, readBlobError),
+  settlementChanges: async (params: { status?: string; page?: number; size?: number }) =>
+    await apiClient
+      .get<ApiResponse<PagedResponse<SettlementChange>>>(
+        "/admin/platform/merchants/settlement-changes",
+        { params },
+      )
+      .then(unwrap),
+  /** Pass providerSettlementRef only if Credo issued a new service code for the new account. */
+  approveSettlementChange: async ({
+    orgId,
+    providerSettlementRef,
+  }: {
+    orgId: string;
+    providerSettlementRef?: string;
+  }) =>
+    await apiClient
+      .post<ApiResponse<Merchant>>(
+        `/admin/platform/organizations/${orgId}/merchant/settlement-change/approve`,
+        providerSettlementRef ? { providerSettlementRef } : {},
+      )
+      .then(unwrap),
+  rejectSettlementChange: async ({ orgId, reason }: { orgId: string; reason: string }) =>
+    await apiClient
+      .post<ApiResponse<Merchant>>(
+        `/admin/platform/organizations/${orgId}/merchant/settlement-change/reject`,
+        { reason },
+      )
+      .then(unwrap),
+  trustCollectionRequests: async () =>
+    await apiClient
+      .get<ApiResponse<TrustCollectionRequest[]>>("/admin/platform/trust-collection-requests")
+      .then(unwrap),
+  activateTrustCollection: async ({ id, serviceCode }: { id: string; serviceCode: string }) =>
+    await apiClient
+      .put<ApiResponse<TrustCollectionRequest>>(
+        `/admin/platform/trust-accounts/${id}/online-collection`,
+        { serviceCode },
+      )
       .then(unwrap),
 };

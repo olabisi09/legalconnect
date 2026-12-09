@@ -4,10 +4,10 @@ import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
-import { useCaseDetails } from "@/hooks/features/use-cases";
+import { useCaseDetails, useDeleteCase } from "@/hooks/features/use-cases";
 import { formatDateString, formatDateTimeString } from "@/lib/formatter";
 import { capitalize } from "@/lib/utils";
-import { CaseDetail, Note } from "@/types/case";
+import { CaseAction, CaseDetail, Note } from "@/types/case";
 import Link from "next/link";
 import {
   RiAddLine,
@@ -15,6 +15,9 @@ import {
   RiBriefcaseLine,
   RiCalendarCheckLine,
   RiCalendarLine,
+  RiDeleteBinLine,
+  RiArrowGoBackLine,
+  RiCheckboxCircleLine,
   RiEditLine,
   RiExchangeLine,
   RiLockLine,
@@ -22,8 +25,14 @@ import {
   RiShieldCheckLine,
   RiUserLine,
 } from "@remixicon/react";
-import { useParams } from "next/navigation";
-import { ChangeStatusModal } from "@/app/(dashboard)/cases/_components/change-status";
+import { useParams, useRouter } from "next/navigation";
+import {
+  ChangeStageModal,
+  StageMode,
+  stageLabel,
+} from "@/app/(dashboard)/cases/_components/change-stage";
+import { AddNoteModal } from "@/app/(dashboard)/cases/_components/add-note";
+import { ConfirmDialog } from "@/app/(dashboard)/billing/_components/invoice-dialogs";
 import { EditCaseModal } from "@/app/(dashboard)/cases/_components/edit-case";
 import {
   ApplyLegalHoldModal,
@@ -58,7 +67,11 @@ export default function CaseDetails() {
   const caseDetail = data as CaseDetail;
 
   // Modal state management
-  const [statusModalOpen, setStatusModalOpen] = useState(false);
+  const [stageMode, setStageMode] = useState<StageMode | null>(null);
+  const [addNoteOpen, setAddNoteOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const deleteCase = useDeleteCase();
+  const router = useRouter();
   const [editModalOpen, setEditModalOpen] = useState(false);
   const [applyHoldOpen, setApplyHoldOpen] = useState(false);
   const [removeHoldOpen, setRemoveHoldOpen] = useState(false);
@@ -78,7 +91,8 @@ export default function CaseDetails() {
 
   const documents = documentsData?.content || [];
   const isOpenCase = !caseDetail?.closedAt;
-  const canWriteCase = true;
+  const actions = new Set<CaseAction>(caseDetail?.availableActions ?? []);
+  const can = (a: CaseAction) => actions.has(a);
 
   return (
     <div>
@@ -113,38 +127,65 @@ export default function CaseDetails() {
             {caseDetail?.title}
           </h1>
           <p className="text-sm text-muted-foreground">
-            {caseDetail?.practiceArea || "—"} · Opened{" "}
+            {stageLabel(caseDetail?.stage)} · {caseDetail?.practiceArea || "—"} ·
+            Opened{" "}
             {formatDateString(caseDetail?.openedAt)} ·{" "}
             {caseDetail?.jurisdictionCode || "—"}
           </p>
         </div>
 
-        {/* TODO: gate these on case.accessLevel (WRITE/FULL) per PRD 4.4.3 */}
-        <div className="flex shrink-0 gap-2">
-          <Button
-            variant="outline"
-            onClick={() =>
-              caseDetail?.legalHold
-                ? setRemoveHoldOpen(true)
-                : setApplyHoldOpen(true)
-            }
-            className={
-              caseDetail?.legalHold
-                ? "border-red-200 bg-red-50 text-red-700 hover:bg-red-100 hover:text-red-800"
-                : ""
-            }
-          >
-            <RiShieldCheckLine />
-            {caseDetail?.legalHold ? "Remove hold" : "Legal hold"}
-          </Button>
-          <Button variant="outline" onClick={() => setStatusModalOpen(true)}>
-            <RiExchangeLine />
-            Change status
-          </Button>
-          <Button variant="outline" onClick={() => setEditModalOpen(true)}>
-            <RiEditLine />
-            Edit case
-          </Button>
+        {/* Each button follows the backend's availableActions for this person and case. */}
+        <div className="flex shrink-0 flex-wrap gap-2">
+          {can("PLACE_LEGAL_HOLD") ? (
+            <Button variant="outline" onClick={() => setApplyHoldOpen(true)}>
+              <RiShieldCheckLine />
+              Legal hold
+            </Button>
+          ) : null}
+          {can("LIFT_LEGAL_HOLD") ? (
+            <Button
+              variant="outline"
+              onClick={() => setRemoveHoldOpen(true)}
+              className="border-red-200 bg-red-50 text-red-700 hover:bg-red-100 hover:text-red-800"
+            >
+              <RiShieldCheckLine />
+              Remove hold
+            </Button>
+          ) : null}
+          {can("CHANGE_STAGE") || can("OVERRIDE_STAGE") ? (
+            <Button variant="outline" onClick={() => setStageMode("move")}>
+              <RiExchangeLine />
+              Change stage
+            </Button>
+          ) : null}
+          {can("CLOSE") ? (
+            <Button variant="outline" onClick={() => setStageMode("close")}>
+              <RiCheckboxCircleLine />
+              Close case
+            </Button>
+          ) : null}
+          {can("REOPEN") ? (
+            <Button variant="outline" onClick={() => setStageMode("reopen")}>
+              <RiArrowGoBackLine />
+              Reopen
+            </Button>
+          ) : null}
+          {can("EDIT") ? (
+            <Button variant="outline" onClick={() => setEditModalOpen(true)}>
+              <RiEditLine />
+              Edit case
+            </Button>
+          ) : null}
+          {can("DELETE") ? (
+            <Button
+              variant="outline"
+              className="text-destructive hover:text-destructive"
+              onClick={() => setDeleteOpen(true)}
+            >
+              <RiDeleteBinLine />
+              Delete
+            </Button>
+          ) : null}
         </div>
       </div>
 
@@ -211,7 +252,7 @@ export default function CaseDetails() {
               Notes ({caseDetail?.notes?.length ?? 0})
             </TabsTrigger>
             <TabsTrigger value="transitions">
-              Transitions ({caseDetail?.transitions?.length ?? 0})
+              Stage history ({caseDetail?.transitions?.length ?? 0})
             </TabsTrigger>
             <TabsTrigger value="documents">
               Documents ({documents?.length ?? 0})
@@ -248,7 +289,7 @@ export default function CaseDetails() {
           {/* Deadlines */}
           <TabsContent value="deadlines" className="mt-4">
             <div className="mb-3 flex justify-end">
-              {canWriteCase && (
+              {can("EDIT") && (
                 <Button
                   size="sm"
                   variant="outline"
@@ -268,6 +309,18 @@ export default function CaseDetails() {
 
           {/* Notes */}
           <TabsContent value="notes" className="mt-4">
+            {can("ADD_NOTE") ? (
+              <div className="mb-3 flex justify-end">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setAddNoteOpen(true)}
+                >
+                  <RiAddLine />
+                  Add note
+                </Button>
+              </div>
+            ) : null}
             {!caseDetail?.notes?.length ? (
               <AppEmpty
                 title="No notes available"
@@ -282,12 +335,12 @@ export default function CaseDetails() {
             )}
           </TabsContent>
 
-          {/* Transitions */}
+          {/* Stage history */}
           <TabsContent value="transitions" className="mt-4">
             <DataTable
               columns={transitionColumns}
               data={caseDetail?.transitions ?? []}
-              emptyText="No status transitions recorded."
+              emptyText="No stage moves recorded."
             />
           </TabsContent>
 
@@ -344,12 +397,39 @@ export default function CaseDetails() {
       </div>
 
       {/* Modals */}
-      <ChangeStatusModal
-        caseId={caseDetail?.id}
-        currentStatus={caseDetail?.status}
-        open={statusModalOpen}
-        onOpenChange={setStatusModalOpen}
-      />
+      {caseDetail?.id ? (
+        <>
+          <ChangeStageModal
+            key={stageMode ?? "closed"}
+            caseId={caseDetail.id}
+            currentStage={caseDetail.stage}
+            nextStages={caseDetail.nextStages ?? []}
+            mode={stageMode ?? "move"}
+            canOverride={can("OVERRIDE_STAGE")}
+            open={stageMode !== null}
+            onOpenChange={(o) => !o && setStageMode(null)}
+          />
+          <AddNoteModal
+            caseId={caseDetail.id}
+            open={addNoteOpen}
+            onOpenChange={setAddNoteOpen}
+          />
+          <ConfirmDialog
+            open={deleteOpen}
+            onOpenChange={setDeleteOpen}
+            title="Delete this case?"
+            description="Only for a case opened by mistake. It can't be deleted once invoices, documents, time or other records are linked to it; close it instead."
+            confirmLabel="Delete case"
+            pendingLabel="Deleting…"
+            isPending={deleteCase.isPending}
+            danger
+            onConfirm={async () => {
+              await deleteCase.mutateAsync(caseDetail.id);
+              router.push("/cases");
+            }}
+          />
+        </>
+      ) : null}
       <EditCaseModal
         case={caseDetail}
         open={editModalOpen}

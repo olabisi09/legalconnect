@@ -1,0 +1,186 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="AutoImportSettings">
+    <option name="autoReloadType" value="SELECTIVE" />
+  </component>
+  <component name="ChangeListManager">
+    <list default="true" id="25e4923a-d83a-441c-93bf-23b3e3a10041" name="Changes" comment="" />
+    <option name="SHOW_DIALOG" value="false" />
+    <option name="HIGHLIGHT_CONFLICTS" value="true" />
+    <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
+    <option name="LAST_RESOLUTION" value="IGNORE" />
+  </component>
+  <component name="DBNavigator.Project.Workspace.Settings">
+    <assistant-settings>
+      <credential-settings>
+        <credentials />
+      </credential-settings>
+      <profile-settings>
+        <profiles />
+      </profile-settings>
+      <mcp-server-settings>
+        <workspace-integration value="false" />
+        <mcp-servers />
+        <mcp-tool-approvals />
+      </mcp-server-settings>
+    </assistant-settings>
+  </component>
+  <component name="Git.Settings">
+    <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$" />
+  </component>
+  <component name="GitHubPullRequestSearchHistory"><![CDATA[{
+  "lastFilter": {
+    "state": "OPEN",
+    "assignee": "bornbylove"
+  }
+}]]></component>
+  <component name="GithubPullRequestsUISettings"><![CDATA[{
+  "selectedUrlAndAccountId": {
+    "url": "https://github.com/olabisi09/legalconnect.git",
+    "accountId": "82a8a812-ca7d-41cd-bed6-10d6d2bf81ca"
+  }
+}]]></component>
+  <component name="McpProjectServerCommands">
+    <commands />
+    <urls />
+  </component>
+  <component name="NextEditCompletionFeaturesState">
+    <decayedCancelled>
+      <entry key="MS100" value="1.002646444750527" />
+      <entry key="MS500" value="1.9300982281636847" />
+      <entry key="S2" value="4.941045964419845" />
+      <entry key="S5" value="6.525157327584044" />
+      <entry key="S10" value="7.211777739968014" />
+      <entry key="S30" value="7.7249771448860125" />
+      <entry key="S60" value="7.860886637275974" />
+      <entry key="M2" value="7.931636882110746" />
+      <entry key="M5" value="8.92739652602592" />
+      <entry key="M10" value="19.107669516001476" />
+      <entry key="M15" value="34.07611800464181" />
+      <entry key="M30" value="70.46280668927206" />
+      <entry key="H1" value="105.64699116425903" />
+      <entry key="H2" value="130.78258828396375" />
+      <entry key="H4" value="153.94783871605594" />
+      <entry key="D1" value="360.7807243754154" />
+      <entry key="W1" value="529.7310626074468" />
+    </decayedCancelled>
+    <decayedSelected>
+      <entry key="MS100" value="0.0" />
+      <entry key="MS500" value="0.0" />
+      <entry key="S2" value="0.0" />
+      <entry key="S5" value="0.0" />
+      <entry key="S10" value="0.0" />
+      <entry key="S30" value="0.0" />
+      <entry key="S60" value="0.0" />
+      <entry key="M2" value="3.4453825934211135E-255" />
+      <entry key="M5" value="1.640193105824496E-102" />
+      <entry key="M10" value="1.2807002404249375E-51" />
+      <entry key="M15" value="1.1793199916697499E-34" />
+      <entry key="M30" value="1.0859650048089721E-17" />
+      <entry key="H1" value="3.295398314026646E-9" />
+      <entry key="H2" value="5.740555995743469E-5" />
+      <entry key="H4" value="0.0075766456930118145" />
+      <entry key="D1" value="0.44317932987885456" />
+      <entry key="W1" value="0.8902487173761819" />
+    </decayedSelected>
+    <decayedShown>
+      <entry key="MS100" value="0.8730736917052204" />
+      <entry key="MS500" value="1.890397586475625" />
+      <entry key="S2" value="4.920642863319104" />
+      <entry key="S5" value="6.514826297554858" />
+      <entry key="S10" value="7.206144391234573" />
+      <entry key="S30" value="7.7229830567247495" />
+      <entry key="S60" value="7.859874208795896" />
+      <entry key="M2" value="7.931125589847966" />
+      <entry key="M5" value="8.927069553877542" />
+      <entry key="M10" value="19.1071067238135" />
+      <entry key="M15" value="34.07542280470929" />
+      <entry key="M30" value="70.46211319659103" />
+      <entry key="H1" value="105.64648923070165" />
+      <entry key="H2" value="130.78234150673242" />
+      <entry key="H4" value="153.9552410981381" />
+      <entry key="D1" value="361.22383332238115" />
+      <entry key="W1" value="530.6212955293666" />
+    </decayedShown>
+  </component>
+  <component name="ProjectColorInfo"><![CDATA[{
+  "associatedIndex": 2,
+  "fromUser": false
+}]]></component>
+  <component name="ProjectId" id="3N3HPHUbwnPU1QO2EoPyiCwtxUT" />
+  <component name="ProjectViewState">
+    <option name="hideEmptyMiddlePackages" value="true" />
+    <option name="showLibraryContents" value="true" />
+  </component>
+  <component name="PropertiesComponent"><![CDATA[{
+  "keyToString": {
+    "ModuleVcsDetector.initialDetectionPerformed": "true",
+    "RunOnceActivity.MCP Project settings loaded": "true",
+    "RunOnceActivity.ShowReadmeOnStart": "true",
+    "RunOnceActivity.git.unshallow": "true",
+    "RunOnceActivity.typescript.service.memoryLimit.init": "true",
+    "codeWithMe.voiceChat.enabledByDefault": "false",
+    "dart.analysis.tool.window.visible": "false",
+    "git-widget-placeholder": "main",
+    "js.debugger.nextJs.config.created.client": "true",
+    "js.debugger.nextJs.config.created.server": "true",
+    "kotlin-language-version-configured": "true",
+    "last_opened_file_path": "/Users/Ebenz/Documents/Ebenz_Project/legalconnect",
+    "node.js.detected.package.eslint": "true",
+    "node.js.detected.package.tslint": "true",
+    "node.js.selected.package.eslint": "(autodetect)",
+    "node.js.selected.package.tslint": "(autodetect)",
+    "nodejs_package_manager_path": "npm",
+    "python.packages.toolwindow.project.migrated.to.right.top.v2": "true",
+    "show.migrate.to.gradle.popup": "false",
+    "ts.external.directory.path": "/Users/Ebenz/Documents/Ebenz_Project/legalconnect/node_modules/typescript/lib"
+  }
+}]]></component>
+  <component name="RunManager" selected="npm.Next.js: server-side">
+    <configuration name="Next.js: debug client-side" type="JavascriptDebugType" uri="http://localhost:3000/">
+      <method v="2" />
+    </configuration>
+    <configuration name="Next.js: server-side" type="js.build_tools.npm">
+      <package-json value="$PROJECT_DIR$/package.json" />
+      <command value="run" />
+      <scripts>
+        <script value="dev" />
+      </scripts>
+      <node-interpreter value="project" />
+      <envs />
+      <method v="2" />
+    </configuration>
+  </component>
+  <component name="SharedIndexes">
+    <attachedChunks>
+      <set>
+        <option value="bundled-jdk-30f59d01ecdd-a203e0a19954-intellij.indexing.shared.core-IU-262.10315.125" />
+        <option value="bundled-js-predefined-d6986cc7102b-4abd2a77f808-JavaScript-IU-262.10315.125" />
+      </set>
+    </attachedChunks>
+  </component>
+  <component name="TaskManager">
+    <task active="true" id="Default" summary="Default task">
+      <changelist id="25e4923a-d83a-441c-93bf-23b3e3a10041" name="Changes" comment="" />
+      <created>1796468805833</created>
+      <option name="number" value="Default" />
+      <option name="presentableId" value="Default" />
+      <updated>1796468805833</updated>
+    </task>
+    <servers />
+  </component>
+  <component name="TypeScriptGeneratedFilesManager">
+    <option name="version" value="3" />
+  </component>
+  <component name="Vcs.Log.Tabs.Properties">
+    <option name="TAB_STATES">
+      <map>
+        <entry key="MAIN">
+          <value>
+            <State />
+          </value>
+        </entry>
+      </map>
+    </option>
+  </component>
+</project>

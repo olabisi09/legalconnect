@@ -16,6 +16,7 @@ import {
   RiHomeLine,
   RiUserLine,
   RiTimeLine,
+  RiBankCardLine,
 } from "@remixicon/react";
 
 import {
@@ -42,6 +43,7 @@ import { useLogout } from "@/hooks/features/use-auth";
 import { getInitials } from "@/lib/utils";
 import { P, Permission } from "@/lib/permissions";
 import { usePermission } from "@/hooks/use-permission";
+import { canViewPayments, isPlatformStaff } from "@/lib/platform";
 
 interface NavItem {
   title: string;
@@ -102,7 +104,18 @@ const firmNav = [
     permission: P.ORGANIZATION_READ,
   },
   { title: "Profile", href: "/profile", icon: RiUserLine },
-  { title: "Settings", href: "/settings", icon: RiSettings3Line },
+];
+
+const paymentsNav = {
+  title: "Payments setup",
+  href: "/settings/payments",
+  icon: RiBankCardLine,
+};
+
+/** LegalConnect's own staff belong to no firm, so they see only the platform screens. */
+const platformNav = [
+  { title: "Online payments", href: "/platform", icon: RiSettings3Line },
+  { title: "Profile", href: "/profile", icon: RiUserLine },
 ];
 
 function NavGroup({
@@ -158,16 +171,26 @@ export function AppSidebar() {
               LegalConnect
             </span>
             <span className="font-plexmono text-[10px] text-sidebar-foreground/50">
-              {user?.orgName || "No organization"}
+              {user?.orgName || (isPlatformStaff(user) ? "Platform team" : "No organization")}
             </span>
           </div>
         </div>
       </SidebarHeader>
 
       <SidebarContent>
-        <NavGroup label="PRACTICE" items={practiceNav} pathname={pathname} />
-        <NavGroup label="FINANCE" items={financeNav} pathname={pathname} />
-        <NavGroup label="FIRM" items={firmNav} pathname={pathname} />
+        {isPlatformStaff(user) ? (
+          <NavGroup label="PLATFORM" items={platformNav} pathname={pathname} />
+        ) : (
+          <>
+            <NavGroup label="PRACTICE" items={practiceNav} pathname={pathname} />
+            <NavGroup label="FINANCE" items={financeNav} pathname={pathname} />
+            <NavGroup
+              label="FIRM"
+              items={canViewPayments(user) ? [...firmNav, paymentsNav] : firmNav}
+              pathname={pathname}
+            />
+          </>
+        )}
       </SidebarContent>
 
       <SidebarFooter className="border-t border-sidebar-border">

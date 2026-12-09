@@ -52,16 +52,20 @@ export const useDeleteCase = () => {
   });
 };
 
-export const useChangeCaseStatus = () => {
+const useCaseMutation = <T,>(mutationFn: (vars: T) => Promise<unknown>) => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: caseAPI.changeStatus,
+    mutationFn,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [CASE_QUERY_KEY] });
       queryClient.invalidateQueries({ queryKey: [CASE_DETAILS_QUERY_KEY] });
     },
   });
 };
+
+export const useTransitionCase = () => useCaseMutation(caseAPI.transitionCase);
+export const useOverrideStage = () => useCaseMutation(caseAPI.overrideStage);
+export const useAddCaseNote = () => useCaseMutation(caseAPI.addNote);
 
 export const useApplyLegalHold = () => {
   const queryClient = useQueryClient();

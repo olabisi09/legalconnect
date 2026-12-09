@@ -51,9 +51,65 @@ export interface CaseDetail {
   deadlines: Deadline[];
   milestones: Milestone[];
   transitions: Transition[];
+  /** What the caller can do to the case now, worked out by the backend. */
+  availableActions?: CaseAction[];
+  /** Stages the case can move to next (POST /cases/{id}/transitions). */
+  nextStages?: NextStage[];
   createdAt: string;
   updatedAt: string;
 }
+
+export type CaseAction =
+  | "EDIT"
+  | "ADD_NOTE"
+  | "CHANGE_STAGE"
+  | "CLOSE"
+  | "REOPEN"
+  | "OVERRIDE_STAGE"
+  | "ASSIGN"
+  | "PLACE_LEGAL_HOLD"
+  | "LIFT_LEGAL_HOLD"
+  | "DELETE";
+
+export interface NextStage {
+  stage: CaseStage;
+  requiresReason: boolean;
+}
+
+export const CASE_STAGES = [
+  "INTAKE",
+  "PLEADING",
+  "DISCOVERY",
+  "MOTIONS",
+  "PRE_TRIAL",
+  "TRIAL",
+  "POST_TRIAL",
+  "DILIGENCE",
+  "DRAFTING",
+  "NEGOTIATION",
+  "EXECUTION",
+  "POST_CLOSING",
+  "RESEARCH",
+  "REVIEW",
+  "DELIVERY",
+  "INVESTIGATION",
+  "ANALYSIS",
+  "REPORTING",
+  "REMEDIATION",
+  "MONITORING",
+  "INITIATION",
+  "PANEL_SELECTION",
+  "PRELIMINARY",
+  "HEARING",
+  "AWARD",
+  "ACTION",
+  "RECORD",
+  "RESOLVED",
+  "CLOSED",
+  "REOPENED",
+] as const;
+
+export type CaseStage = (typeof CASE_STAGES)[number];
 
 export interface Transition {
   id: string;
@@ -123,38 +179,6 @@ export interface CasePayload {
 }
 
 export type CaseStatus = (typeof CASE_STATUSES)[number];
-
-export type CaseStage =
-  | "INTAKE"
-  | "PLEADING"
-  | "DISCOVERY"
-  | "MOTIONS"
-  | "PRE_TRIAL"
-  | "TRIAL"
-  | "POST_TRIAL"
-  | "DILIGENCE"
-  | "DRAFTING"
-  | "NEGOTIATION"
-  | "EXECUTION"
-  | "POST_CLOSING"
-  | "RESEARCH"
-  | "REVIEW"
-  | "DELIVERY"
-  | "INVESTIGATION"
-  | "ANALYSIS"
-  | "REPORTING"
-  | "REMEDIATION"
-  | "MONITORING"
-  | "INITIATION"
-  | "PANEL_SELECTION"
-  | "PRELIMINARY"
-  | "HEARING"
-  | "AWARD"
-  | "ACTION"
-  | "RECORD"
-  | "RESOLVED"
-  | "CLOSED"
-  | "REOPENED";
 
 export type CaseType =
   | "LITIGATION"
