@@ -78,6 +78,7 @@ import {
   DocumentStatus,
   RegisterDocumentPayload,
   ShareDocumentPayload,
+  DocumentShare,
   TransitionPayload,
   UploadFilePayload,
 } from "@/types/document";
@@ -86,7 +87,12 @@ import {
   getFileNameFromContentDispositionHeader,
 } from "./download";
 import { useAuthStore } from "@/store/auth-store";
-import { Hearing, HearingParams, HearingPayload } from "@/types/hearing";
+import {
+  Hearing,
+  HearingClientSettingsPayload,
+  HearingParams,
+  HearingPayload,
+} from "@/types/hearing";
 import { DashboardResponse } from "@/types/dashboard";
 import {
   Expense,
@@ -380,6 +386,14 @@ export const documentAPI = {
     await apiClient
       .post<ApiResponse<any>>(`/documents/${id}/shares`, payload)
       .then(unwrap),
+  shares: async (docId: string) =>
+    await apiClient
+      .get<ApiResponse<DocumentShare[]>>(`/documents/${docId}/shares`)
+      .then(unwrap),
+  revokeShare: async ({ id, shareId }: { id: string; shareId: string }) =>
+    await apiClient
+      .delete<ApiResponse<unknown>>(`/documents/${id}/shares/${shareId}`)
+      .then(unwrap),
   transition: async ({ id, ...payload }: TransitionPayload) =>
     await apiClient
       .post<ApiResponse<any>>(`/documents/${id}/transitions`, payload)
@@ -612,6 +626,11 @@ export const hearingAPI = {
   cancel: async ({ id, ...payload }: { id: string; reason: string }) =>
     await apiClient
       .post<ApiResponse<Hearing>>(`/hearings/${id}/cancel`, payload)
+      .then(unwrap),
+  /** Whether clients see the hearing, get reminders, and when. */
+  updateClientSettings: async ({ id, ...payload }: HearingClientSettingsPayload & { id: string }) =>
+    await apiClient
+      .patch<ApiResponse<Hearing>>(`/hearings/${id}/client-settings`, payload)
       .then(unwrap),
   markAsHeld: async (id: string) =>
     await apiClient

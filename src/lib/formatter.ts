@@ -114,17 +114,23 @@ export function formatChartTooltipDate(
   });
 }
 
+/** Short money figure (₦1.2M) in the firm's own currency; the backend sends the ISO code. */
 export function formatCompactCurrency(
   value: number,
-  options?: { maximumFractionDigits?: number },
+  options?: { maximumFractionDigits?: number; currency?: string | null },
 ) {
-  const { maximumFractionDigits = 0 } = options ?? {};
-  return new Intl.NumberFormat(DASHBOARD_LOCALE, {
-    currency: "USD",
-    maximumFractionDigits,
-    notation: "compact",
-    style: "currency",
-  }).format(value);
+  const { maximumFractionDigits = 0, currency } = options ?? {};
+  const code = currency || "NGN";
+  try {
+    return new Intl.NumberFormat(DASHBOARD_LOCALE, {
+      currency: code,
+      maximumFractionDigits,
+      notation: "compact",
+      style: "currency",
+    }).format(value);
+  } catch {
+    return `${code} ${value.toLocaleString(DASHBOARD_LOCALE)}`;
+  }
 }
 
 /** Full-precision USD (e.g. average order value). */

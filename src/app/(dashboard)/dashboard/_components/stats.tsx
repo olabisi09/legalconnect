@@ -98,7 +98,7 @@ export function DashboardStats() {
         },
         {
           label: "Outstanding balance",
-          value: formatCompactCurrency(data.totalOutstanding),
+          value: formatCompactCurrency(data.totalOutstanding, { currency: data.currency }),
           hint:
             data.totalOutstanding > 0
               ? "Payment due"
@@ -127,7 +127,7 @@ export function DashboardStats() {
         },
         {
           label: "Outstanding invoices",
-          value: formatCompactCurrency(data.outstandingInvoiceTotal),
+          value: formatCompactCurrency(data.outstandingInvoiceTotal, { currency: data.currency }),
           hint:
             data.overdueInvoiceCount > 0
               ? `${data.overdueInvoiceCount} overdue`

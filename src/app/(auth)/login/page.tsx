@@ -1,4 +1,5 @@
 "use client";
+import { startMfaEnrollmentSession } from "@/lib/mfa-enrollment";
 import { isPlatformStaff } from "@/lib/platform";
 import { AuthForm } from "@/components/auth-form";
 
@@ -67,18 +68,7 @@ export default function LoginPage() {
             redirectTo ?? (isPlatformStaff(res.user) ? "/platform" : "/dashboard"),
           );
         } else if (res.mfaEnrollmentRequired && res.enrollmentToken) {
-          // The firm requires two-factor and this person hasn't set it up. The setup token
-          // (15 minutes, setup calls only) goes in the session cookie in place of a sign-in.
-          await fetch("/api/auth/session", { method: "DELETE", credentials: "include" });
-          const setup = await fetch("/api/auth/session", {
-            method: "POST",
-            credentials: "include",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ accessToken: res.enrollmentToken }),
-          });
-          if (!setup.ok) {
-            throw new Error("Unable to start two-factor setup");
-          }
+          await startMfaEnrollmentSession(res.enrollmentToken);
           router.replace("/mfa?required=1");
         } else if (res.user?.mfaRequired) {
           setIsMfaRequired(true);

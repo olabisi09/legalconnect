@@ -21,6 +21,13 @@ export interface Hearing {
   outcomeRecordedAt: string;
   createdAt: string;
   updatedAt: string;
+  /** Shown in the client portal's calendar. */
+  clientVisible?: boolean;
+  /** Clients get reminders (needs clientVisible). */
+  clientReminders?: boolean;
+  /** The reminder times in effect: the hearing's own, or the firm's. */
+  clientReminderSchedule?: ReminderOffset[];
+  clientReminderScheduleSource?: "HEARING" | "FIRM";
 }
 
 export interface HearingPayload {
@@ -33,6 +40,10 @@ export interface HearingPayload {
   location?: string;
   judgeName?: string;
   hearingNotes?: string;
+  clientVisible?: boolean;
+  clientReminders?: boolean;
+  /** Left out: the firm's schedule. */
+  clientReminderSchedule?: ReminderOffset[];
 }
 
 export type HearingType =
@@ -103,3 +114,19 @@ export type HearingParams = {
   page?: number;
   size?: number;
 };
+
+/** How long before a hearing a client reminder goes out. */
+export interface ReminderOffset {
+  amount: number;
+  unit: ReminderUnit;
+}
+
+export type ReminderUnit = "HOURS" | "DAYS" | "WEEKS";
+
+export interface HearingClientSettingsPayload {
+  clientVisible?: boolean;
+  clientReminders?: boolean;
+  clientReminderSchedule?: ReminderOffset[];
+  /** True goes back to the firm's schedule. */
+  useFirmReminderSchedule?: boolean;
+}

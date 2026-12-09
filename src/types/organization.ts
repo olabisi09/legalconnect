@@ -1,3 +1,4 @@
+import type { ReminderOffset } from "./hearing";
 import { SharedParams } from "./shared";
 
 export interface Organization {
@@ -52,6 +53,8 @@ export interface FirmSecuritySettings {
   mfaBackupCodesAllowed: boolean;
   /** Every staff member must use two-factor sign-in. */
   mfaRequired: boolean;
+  /** When clients are reminded of hearings, furthest first. [] means no reminders. */
+  clientHearingReminders?: ReminderOffset[];
 }
 
 export interface PasswordPolicy {

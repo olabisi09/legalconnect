@@ -1,4 +1,5 @@
 "use client";
+import { startMfaEnrollmentSession } from "@/lib/mfa-enrollment";
 import { isPlatformStaff } from "@/lib/platform";
 
 import { Suspense, useState } from "react";
@@ -53,6 +54,13 @@ function AcceptInvitationForm() {
         token,
         email,
       });
+
+      if (res.mfaEnrollmentRequired && res.enrollmentToken) {
+        // The firm requires two-factor: the password is set, now the person sets up two-factor.
+        await startMfaEnrollmentSession(res.enrollmentToken);
+        router.replace("/mfa?required=1");
+        return;
+      }
 
       // Same shape as login — establish the session the same way the login page does.
       const sessionResponse = await fetch("/api/auth/session", {

@@ -78,3 +78,16 @@ export const useMarkHearingAsHeld = () => {
     },
   });
 };
+
+export const useUpdateHearingClientSettings = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: hearingAPI.updateClientSettings,
+    // The dialog shows INVALID_REMINDER_SCHEDULE next to the times.
+    onError: () => {},
+    onSuccess: (_data, vars) => {
+      queryClient.invalidateQueries({ queryKey: [HEARINGS_QUERY_KEY] });
+      queryClient.invalidateQueries({ queryKey: ["hearing-details", vars.id] });
+    },
+  });
+};

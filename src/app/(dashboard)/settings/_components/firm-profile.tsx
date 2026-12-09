@@ -23,7 +23,13 @@ import {
 } from "@/hooks/features/use-settings";
 import { useOrgProfile } from "@/hooks/features/use-orgs";
 import { normalizeApiError } from "@/lib/error";
-import type { FirmSecuritySettings, OrganizationDetail, PasswordPolicy } from "@/types/organization";
+import {
+  ReminderScheduleEditor,
+  reminderScheduleProblem,
+  sortReminderSchedule,
+} from "@/components/reminder-schedule";
+import type { ReminderOffset } from "@/types/hearing";
+import type { OrganizationDetail, PasswordPolicy } from "@/types/organization";
 import { Notice, SettingsSection } from "./settings-ui";
 
 // ---------------- Logo ----------------
@@ -174,7 +180,9 @@ function FirmDetailsForm({ org }: { org: OrganizationDetail }) {
 
 // ---------------- Security switches ----------------
 
-const SWITCHES: { key: keyof FirmSecuritySettings; title: string; text: string }[] = [
+type SwitchKey = "mfaRequired" | "mfaBackupCodesAllowed" | "ethicalWallRequiresApproval";
+
+const SWITCHES: { key: SwitchKey; title: string; text: string }[] = [
   {
     key: "mfaRequired",
     title: "Require two-factor sign-in for all staff",
@@ -198,7 +206,7 @@ function SecuritySwitches({ orgId }: { orgId: string }) {
   const [problem, setProblem] = useState<{ key: string; message: string } | null>(null);
   if (!data) return <p className="text-sm text-muted-foreground">Loading…</p>;
 
-  const toggle = async (key: keyof FirmSecuritySettings, value: boolean) => {
+  const toggle = async (key: SwitchKey, value: boolean) => {
     setProblem(null);
     try {
       await update.mutateAsync({ orgId, [key]: value });
@@ -346,6 +354,61 @@ function PasswordPolicyEditor({ saved }: { saved: PasswordPolicy }) {
   );
 }
 
+// ---------------- Client hearing reminders ----------------
+
+function HearingReminders({ orgId }: { orgId: string }) {
+  const { data, dataUpdatedAt } = useFirmSecurity(orgId);
+  if (!data) return <p className="text-sm text-muted-foreground">Loading…</p>;
+  // Keyed so the editor starts again from what the backend saved.
+  return (
+    <HearingRemindersEditor
+      key={dataUpdatedAt}
+      orgId={orgId}
+      saved={data.clientHearingReminders ?? []}
+    />
+  );
+}
+
+function HearingRemindersEditor({ orgId, saved }: { orgId: string; saved: ReminderOffset[] }) {
+  const update = useUpdateFirmSecurity();
+  const [schedule, setSchedule] = useState<ReminderOffset[]>(saved);
+  const [problem, setProblem] = useState<string | null>(null);
+  const changed = JSON.stringify(schedule) !== JSON.stringify(saved);
+
+  const save = async () => {
+    const local = reminderScheduleProblem(schedule);
+    if (local) return setProblem(local);
+    setProblem(null);
+    try {
+      await update.mutateAsync({ orgId, clientHearingReminders: sortReminderSchedule(schedule) });
+      toast.success("Reminder times saved");
+    } catch (e) {
+      setProblem(normalizeApiError(e).message);
+    }
+  };
+
+  return (
+    <div className="max-w-xl space-y-3">
+      <ReminderScheduleEditor value={schedule} onChange={setSchedule} disabled={update.isPending} />
+      {problem ? <p className="text-xs text-destructive">{problem}</p> : null}
+      <div className="flex items-center gap-2">
+        <AppButton size="sm" disabled={!changed} loading={update.isPending} loadingText="Saving…" onClick={save}>
+          Save reminder times
+        </AppButton>
+        {changed ? (
+          <Button type="button" variant="ghost" size="sm" onClick={() => setSchedule(saved)}>
+            Undo
+          </Button>
+        ) : null}
+      </div>
+      <p className="text-xs text-muted-foreground">
+        For hearings shown to clients in the portal. Each hearing can have its own times instead. A reminder
+        that would fall before the hearing was added is skipped.
+      </p>
+    </div>
+  );
+}
+
 // ---------------- Section ----------------
 
 /** For firm admins (ORGANIZATION:USER_INVITE). */
@@ -369,6 +432,12 @@ export function FirmProfileSections({ orgId }: { orgId: string }) {
           </div>
           <Notice>Changes are recorded in the audit log.</Notice>
         </div>
+      </SettingsSection>
+      <SettingsSection
+        title="Client hearing reminders"
+        description="When clients are reminded of their hearings, by email and in the portal."
+      >
+        <HearingReminders orgId={orgId} />
       </SettingsSection>
     </>
   );

@@ -22,6 +22,17 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
+import { Switch } from "@/components/ui/switch";
+import {
+  ReminderScheduleEditor,
+  formatReminderSchedule,
+  reminderScheduleProblem,
+  sortReminderSchedule,
+} from "@/components/reminder-schedule";
+import { useFirmSecurity } from "@/hooks/features/use-settings";
+import { normalizeApiError } from "@/lib/error";
+import { useAuthStore } from "@/store/auth-store";
+import type { ReminderOffset } from "@/types/hearing";
 import { CasePicker } from "./case-picker";
 import { useCreateHearing } from "@/hooks/features/use-hearings";
 import { HEARING_TYPES } from "@/types/hearing";
@@ -47,7 +58,15 @@ export function HearingFormDialog({
   const [location, setLocation] = useState("");
   const [judgeName, setJudgeName] = useState("");
   const [hearingNotes, setHearingNotes] = useState("");
+  const [clientVisible, setClientVisible] = useState(true);
+  const [clientReminders, setClientReminders] = useState(true);
+  // null: the firm's reminder times. A list: this hearing's own.
+  const [ownSchedule, setOwnSchedule] = useState<ReminderOffset[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  const orgId = useAuthStore((s) => s.user?.orgId);
+  const { data: firmSettings } = useFirmSecurity(open ? orgId : null);
+  const firmSchedule = firmSettings?.clientHearingReminders ?? [];
 
   const createHearing = useCreateHearing();
   const isSaving = createHearing.isPending;
@@ -64,6 +83,9 @@ export function HearingFormDialog({
     setLocation("");
     setJudgeName("");
     setHearingNotes("");
+    setClientVisible(true);
+    setClientReminders(true);
+    setOwnSchedule(null);
     setError(null);
   }, [open, defaultCaseId]);
 
@@ -80,6 +102,14 @@ export function HearingFormDialog({
       setError("Set a scheduled date.");
       return;
     }
+    const remindClients = clientVisible && clientReminders;
+    if (remindClients && ownSchedule) {
+      const problem = reminderScheduleProblem(ownSchedule);
+      if (problem) {
+        setError(problem);
+        return;
+      }
+    }
     setError(null);
 
     const payload = {
@@ -92,13 +122,22 @@ export function HearingFormDialog({
       location: location || undefined,
       judgeName: judgeName || undefined,
       hearingNotes: hearingNotes || undefined,
+      clientVisible,
+      clientReminders: remindClients,
+      clientReminderSchedule:
+        remindClients && ownSchedule ? sortReminderSchedule(ownSchedule) : undefined,
     };
 
     try {
       await createHearing.mutateAsync(payload);
       onOpenChange(false);
-    } catch {
-      setError("Couldn't save this hearing. Try again.");
+    } catch (e) {
+      const err = normalizeApiError(e);
+      setError(
+        err.errorCode === "INVALID_REMINDER_SCHEDULE" || err.status === 403
+          ? err.message
+          : "Couldn't save this hearing. Try again.",
+      );
     }
   };
 
@@ -214,6 +253,49 @@ export function HearingFormDialog({
               rows={2}
               placeholder="Prep notes, exhibits to bring, anything for the file"
             />
+          </div>
+
+          <div className="space-y-3 rounded-[3px] border border-border p-3">
+            <p className="font-plexmono text-[10px] uppercase tracking-wide text-muted-foreground">
+              Client portal
+            </p>
+            <label className="flex items-center justify-between gap-3 text-[13px]">
+              <span>Show this hearing to the case&apos;s clients</span>
+              <Switch checked={clientVisible} onCheckedChange={(v: boolean) => setClientVisible(v)} />
+            </label>
+            <label className="flex items-center justify-between gap-3 text-[13px]">
+              <span className={clientVisible ? "" : "text-muted-foreground"}>Remind them before it</span>
+              <Switch
+                checked={clientVisible && clientReminders}
+                disabled={!clientVisible}
+                onCheckedChange={(v: boolean) => setClientReminders(v)}
+              />
+            </label>
+            {clientVisible && clientReminders ? (
+              ownSchedule ? (
+                <div className="space-y-2">
+                  <ReminderScheduleEditor value={ownSchedule} onChange={setOwnSchedule} />
+                  <button
+                    type="button"
+                    className="text-xs text-primary underline underline-offset-2"
+                    onClick={() => setOwnSchedule(null)}
+                  >
+                    Use the firm&apos;s times instead
+                  </button>
+                </div>
+              ) : (
+                <p className="text-xs text-muted-foreground">
+                  The firm&apos;s times: {formatReminderSchedule(firmSchedule)}.{" "}
+                  <button
+                    type="button"
+                    className="text-primary underline underline-offset-2"
+                    onClick={() => setOwnSchedule(firmSchedule.length ? firmSchedule : [{ amount: 1, unit: "DAYS" }])}
+                  >
+                    Set different times for this hearing
+                  </button>
+                </p>
+              )
+            ) : null}
           </div>
 
           {error ? <p className="text-sm text-lc-stamp">{error}</p> : null}

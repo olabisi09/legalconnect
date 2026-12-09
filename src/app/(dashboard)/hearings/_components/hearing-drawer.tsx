@@ -42,6 +42,9 @@ import {
 import { HearingStatusBadge, HearingTypeLabel } from "./hearing-badges";
 import { CaseCell } from "./case-cell";
 import { HearingFormDialog } from "./hearing-form-dialog";
+import { ClientPortalCard } from "./client-settings-dialog";
+import { usePermission } from "@/hooks/use-permission";
+import { P } from "@/lib/permissions";
 import {
   formatDuration,
   formatDateString,
@@ -364,6 +367,7 @@ export function HearingDrawer({
   onOpenChange: (open: boolean) => void;
 }) {
   const { data: hearing, isLoading } = useHearingDetails(id ?? "");
+  const { has } = usePermission();
   const [action, setAction] = useState<
     "reschedule" | "cancel" | "held" | "outcome" | "edit" | null
   >(null);
@@ -481,6 +485,11 @@ export function HearingDrawer({
                     </p>
                   ) : null}
                 </div>
+
+                <ClientPortalCard
+                  hearing={hearing}
+                  canEdit={has(P.HEARING_WRITE) && hearing.status !== "CANCELLED"}
+                />
 
                 {hearing.status === "RESCHEDULED" &&
                 hearing.previousScheduledDate ? (

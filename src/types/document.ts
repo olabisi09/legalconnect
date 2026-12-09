@@ -38,7 +38,8 @@ export type Confidentiality =
 
 export type AccessLevel = "VIEW" | "COMMENT" | "EDIT" | "FULL_CONTROL";
 
-export type ShareTargetType = "USER" | "TEAM" | "ROLE" | "ORGANIZATION";
+/** CASE_CLIENTS: the portal clients of the document's case. */
+export type ShareTargetType = "USER" | "TEAM" | "ROLE" | "ORGANIZATION" | "CASE_CLIENTS";
 
 export type DocumentStatus =
   | "CREATED"
@@ -69,7 +70,8 @@ export interface UploadFilePayload {
 export interface ShareDocumentPayload {
   id: string;
   targetType: ShareTargetType;
-  targetId: string;
+  /** Not needed for CASE_CLIENTS. */
+  targetId?: string;
   accessLevel: AccessLevel;
   expiresAt?: string;
 }
@@ -78,4 +80,18 @@ export interface TransitionPayload {
   id: string;
   newStatus: DocumentStatus;
   reason?: string;
+}
+
+export interface DocumentShare {
+  id: string;
+  documentId: string;
+  targetType: ShareTargetType;
+  targetId: string | null;
+  targetRole?: string | null;
+  accessLevel: AccessLevel;
+  grantedBy: string;
+  grantedAt: string;
+  expiresAt: string | null;
+  revoked: boolean;
+  revokedAt: string | null;
 }
