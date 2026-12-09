@@ -176,8 +176,11 @@ export const authAPI = {
       >("/auth/mfa/enroll", { type: "totp" })
       .then(unwrap),
 
+  /** backupCodes is filled only when the firm allows them, and only this once. */
   verifyMFA: async (payload: { code: string }) =>
-    await apiClient.post("/auth/mfa/verify", payload).then(unwrap),
+    await apiClient
+      .post<ApiResponse<MfaVerifyResult>>("/auth/mfa/verify", payload)
+      .then(unwrap),
 };
 
 export const auditAPI = {

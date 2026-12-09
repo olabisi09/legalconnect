@@ -28,6 +28,8 @@ import {
   useSignOutSession,
 } from "@/hooks/features/use-settings";
 import { normalizeApiError } from "@/lib/error";
+import { MfaQr } from "@/components/mfa-qr";
+import { BackupCodeList } from "@/components/backup-codes";
 import type { MfaEnrollment } from "@/types/settings";
 import { formatWhen, Notice, SettingsSection } from "./settings-ui";
 
@@ -95,34 +97,6 @@ function ChangePassword() {
 }
 
 // ---------------- Two-factor ----------------
-
-function BackupCodeList({ codes }: { codes: string[] }) {
-  return (
-    <Notice tone="warn">
-      <p className="font-medium">Save these backup codes now. They won&apos;t be shown again.</p>
-      <p className="mt-1">Each one signs you in once if you lose your phone.</p>
-      <div className="mt-3 grid grid-cols-2 gap-1.5 font-plexmono text-[13px] sm:grid-cols-5">
-        {codes.map((c) => (
-          <span key={c} className="rounded-[3px] bg-white/70 px-2 py-1 text-center">
-            {c}
-          </span>
-        ))}
-      </div>
-      <Button
-        type="button"
-        size="sm"
-        variant="outline"
-        className="mt-3"
-        onClick={async () => {
-          await navigator.clipboard.writeText(codes.join("\n"));
-          toast.success("Backup codes copied");
-        }}
-      >
-        Copy codes
-      </Button>
-    </Notice>
-  );
-}
 
 function CodeDialog({
   open,
@@ -253,7 +227,13 @@ function SetUpTwoFactor({ onDone }: { onDone: (codes: string[] | null) => void }
           Open an authenticator app (Google Authenticator, Microsoft Authenticator, 1Password…).
         </li>
         <li>
-          Add an account and enter this setup key:
+          Scan this code with the app:
+          <div className="mt-2">
+            <MfaQr value={enrollment.qrCodeUrl} />
+          </div>
+        </li>
+        <li>
+          Can&apos;t scan? Add the account by hand with this setup key:
           <div className="mt-1.5 break-all rounded-[3px] border border-border bg-secondary px-3 py-2 font-plexmono text-[13px] tracking-widest">
             {enrollment.secret}
           </div>

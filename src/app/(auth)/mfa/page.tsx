@@ -10,6 +10,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
 import { AppButton } from "@/components/app-button";
 import { RiShieldLine } from "@remixicon/react";
+import { MfaQr } from "@/components/mfa-qr";
+import { BackupCodeList } from "@/components/backup-codes";
 
 const verifySchema = z.object({
   code: z.string().length(6, "Enter the 6-digit code from your app"),
@@ -17,7 +19,7 @@ const verifySchema = z.object({
 
 type VerifyValues = z.infer<typeof verifySchema>;
 
-// Shape assumed from useEnableMFA — adjust field names to match your actual API response.
+// From POST /auth/mfa/enroll: qrCodeUrl is an otpauth:// link, drawn as a QR code below.
 type MfaEnrollment = {
   qrCodeUrl?: string;
   secret: string;
@@ -33,6 +35,9 @@ export default function MFAPage() {
   const [step, setStep] = useState<Step>("verify");
   const [enrollment, setEnrollment] = useState<MfaEnrollment | null>(null);
   const [verifyError, setVerifyError] = useState<string | null>(null);
+  // Shown once after confirming, when the firm allows backup codes.
+  const [backupCodes, setBackupCodes] = useState<string[] | null>(null);
+  const [savedCodes, setSavedCodes] = useState(false);
 
   const form = useForm({
     defaultValues: { code: "" },
@@ -55,12 +60,46 @@ export default function MFAPage() {
   const onVerify = async (values: VerifyValues) => {
     setVerifyError(null);
     try {
-      await verifyMfa.mutateAsync({ code: values.code });
-      goToDashboard();
+      const result = await verifyMfa.mutateAsync({ code: values.code });
+      if (result?.backupCodes?.length) {
+        setBackupCodes(result.backupCodes);
+      } else {
+        goToDashboard();
+      }
     } catch {
       setVerifyError("That code didn't match. Check your app and try again.");
     }
   };
+
+  if (backupCodes) {
+    return (
+      <AuthForm
+        title="Two-factor sign-in is on"
+        subtitle="Keep these codes somewhere safe, apart from your phone."
+      >
+        <div className="space-y-5">
+          <BackupCodeList codes={backupCodes} />
+          <label className="flex items-start gap-2 text-sm text-lc-slate">
+            <input
+              type="checkbox"
+              className="mt-0.5"
+              checked={savedCodes}
+              onChange={(e) => setSavedCodes(e.target.checked)}
+            />
+            I&apos;ve saved my backup codes
+          </label>
+          <AppButton
+            type="button"
+            className="w-full bg-lc-stamp text-lc-paper hover:bg-lc-stamp-dark"
+            disabled={!savedCodes}
+            onClick={goToDashboard}
+          >
+            Continue
+          </AppButton>
+        </div>
+      </AuthForm>
+    );
+  }
 
   if (step === "verify" && enrollment) {
     return (
@@ -85,15 +124,7 @@ export default function MFAPage() {
 
             {enrollment.qrCodeUrl ? (
               <div className="flex justify-center">
-                <div className="rounded-[3px] border border-lc-ink/12 bg-white p-3">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={enrollment.qrCodeUrl}
-                    alt="Scan with your authenticator app"
-                    width={168}
-                    height={168}
-                  />
-                </div>
+                <MfaQr value={enrollment.qrCodeUrl} />
               </div>
             ) : null}
 
