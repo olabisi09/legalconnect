@@ -1,4 +1,4 @@
-import type { OrgRole } from "@/types/auth";
+import type { AuthResponse, OrgRole } from "@/types/auth";
 
 export interface MyProfile {
   id: string;
@@ -18,6 +18,8 @@ export interface MyProfile {
   photoPath: string | null;
   mfaEnabled: boolean;
   lastLoginAt: string | null;
+  /** Waiting for the person to confirm it from the new inbox. */
+  pendingEmail?: string | null;
 }
 
 export interface ProfilePayload {
@@ -70,6 +72,8 @@ export interface MfaVerifyResult {
   verified: boolean;
   /** Shown once, when the firm allows backup codes. */
   backupCodes: string[] | null;
+  /** When confirmed with a setup token (the firm requires two-factor): the normal sign-in tokens. */
+  auth?: AuthResponse;
 }
 
 export interface BackupCodes {
@@ -116,6 +120,9 @@ export interface ApiKey {
   keyType: string | null;
   keyPrefix: string;
   keyLastFour: string;
+  secretLastFour?: string | null;
+  /** An old key whose secret was lost: it works again only after it's replaced. */
+  needsRotation?: boolean;
   status: string;
   createdBy: string | null;
   lastUsedAt: string | null;
@@ -127,4 +134,28 @@ export interface ApiKeyWithSecret {
   key: ApiKey;
   /** Shown once only. */
   plainKey: string;
+}
+
+export interface PlatformSettings {
+  lockoutMaxAttempts: number;
+  lockoutMinutes: number;
+  backupCodesAllowedByDefault: boolean;
+  newFirmsRequireMfa: boolean;
+  updatedAt: string | null;
+  updatedBy: string | null;
+}
+
+export type PlatformRole = "PLATFORM_ADMIN" | "PLATFORM_SUPPORT" | "PLATFORM_AUDITOR" | "ORG_USER";
+
+export interface PlatformStaff {
+  id: string;
+  email: string;
+  firstName: string;
+  lastName: string;
+  platformRole: PlatformRole;
+  orgId: string | null;
+  orgName: string | null;
+  /** PENDING_VERIFICATION until the invitation is accepted. */
+  status: string;
+  lastLoginAt: string | null;
 }

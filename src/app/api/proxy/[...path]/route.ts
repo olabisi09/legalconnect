@@ -18,6 +18,9 @@ const PUBLIC_PATH_PREFIXES = [
   "onboarding/setup",
   "auth/password/reset-request",
   "auth/password/reset",
+  // Opened from email links, usually while signed out.
+  "auth/invitation/accept",
+  "auth/email-change/confirm",
 ];
 
 type RouteContext = {

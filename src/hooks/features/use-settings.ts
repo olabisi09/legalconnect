@@ -1,4 +1,4 @@
-import { accountAPI, firmSettingsAPI } from "@/lib/api";
+import { accountAPI, firmSettingsAPI, orgAPI, platformAdminAPI } from "@/lib/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 const ACCOUNT = "account";
@@ -102,3 +102,59 @@ export const useApiKeys = (orgId: string | null | undefined) =>
 export const useGenerateApiKey = () => useInvalidating(FIRM, firmSettingsAPI.generateApiKey);
 export const useRotateApiKey = () => useInvalidating(FIRM, firmSettingsAPI.rotateApiKey);
 export const useRevokeApiKey = () => useInvalidating(FIRM, firmSettingsAPI.revokeApiKey);
+
+// ---- Email change ----
+
+export const useRequestEmailChange = () => useQuietInvalidating(accountAPI.requestEmailChange);
+export const useCancelEmailChange = () => useInvalidating(ACCOUNT, accountAPI.cancelEmailChange);
+
+// ---- Firm profile and security ----
+
+const useFirmMutation = <T, R>(fn: (vars: T) => Promise<R>, quiet = false) => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: fn,
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["organization"] });
+      qc.invalidateQueries({ queryKey: [FIRM] });
+    },
+    ...(quiet ? { onError: () => {} } : {}),
+  });
+};
+
+export const useUpdateFirm = () => useFirmMutation(orgAPI.updateFirm);
+export const useUploadLogo = () => useFirmMutation(orgAPI.uploadLogo);
+export const useRemoveLogo = () => useFirmMutation(orgAPI.removeLogo);
+
+export const useFirmSecurity = (orgId: string | null | undefined) =>
+  useQuery({
+    queryKey: [FIRM, "security", orgId],
+    queryFn: () => orgAPI.securitySettings(orgId!),
+    enabled: Boolean(orgId),
+  });
+/** Refusals (e.g. turning on required two-factor without your own) are shown next to the switch. */
+export const useUpdateFirmSecurity = () => useFirmMutation(orgAPI.updateSecuritySettings, true);
+
+export const usePasswordPolicy = (enabled: boolean) =>
+  useQuery({ queryKey: [FIRM, "password-policy"], queryFn: orgAPI.passwordPolicy, enabled });
+export const useUpdatePasswordPolicy = () => useFirmMutation(orgAPI.updatePasswordPolicy);
+
+// ---- Platform ----
+
+const PLATFORM = "platform-admin";
+const usePlatformAdminMutation = <T, R>(fn: (vars: T) => Promise<R>) => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: fn,
+    onSuccess: () => qc.invalidateQueries({ queryKey: [PLATFORM] }),
+  });
+};
+
+export const usePlatformSettings = () =>
+  useQuery({ queryKey: [PLATFORM, "settings"], queryFn: platformAdminAPI.settings });
+export const useUpdatePlatformSettings = () => usePlatformAdminMutation(platformAdminAPI.updateSettings);
+export const usePlatformStaff = () =>
+  useQuery({ queryKey: [PLATFORM, "staff"], queryFn: platformAdminAPI.staff });
+export const useInvitePlatformStaff = () => usePlatformAdminMutation(platformAdminAPI.inviteStaff);
+export const useChangePlatformRole = () => usePlatformAdminMutation(platformAdminAPI.changeRole);
+export const useRemovePlatformStaff = () => usePlatformAdminMutation(platformAdminAPI.removeStaff);

@@ -11,8 +11,6 @@ import { Button } from "@/components/ui/button";
 import { FormInput } from "@/components/forms/form-input";
 import { FormSelect } from "@/components/forms/form-select";
 import { FormTextarea } from "@/components/forms/form-textarea";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
   useLawyerProfile,
   useMyProfile,
@@ -24,6 +22,7 @@ import {
 import { useAuthStore } from "@/store/auth-store";
 import type { LawyerProfile, MyProfile } from "@/types/settings";
 import { formatWhen, SettingsSection } from "./settings-ui";
+import { EmailField } from "./email-change";
 
 const LOCALES = [
   { value: "en-NG", label: "English (Nigeria)" },
@@ -163,11 +162,7 @@ function PersonalDetails({ profile }: { profile: MyProfile }) {
       <form onSubmit={form.handleSubmit(onSubmit)} className="grid gap-4 sm:grid-cols-2">
         <FormInput name="firstName" label="First name" />
         <FormInput name="lastName" label="Last name" />
-        <div className="space-y-1">
-          <Label htmlFor="email">Email</Label>
-          <Input id="email" value={profile.email} readOnly className="opacity-80" />
-          <p className="text-xs text-muted-foreground">Ask a firm admin to change it.</p>
-        </div>
+        <EmailField profile={profile} />
         <FormInput name="phone" label="Phone" type="tel" />
         <FormInput name="jobTitle" label="Job title" placeholder="e.g. Senior Associate" />
         <FormSelect name="timezone" label="Time zone" placeholder="Choose a time zone" options={zones} />

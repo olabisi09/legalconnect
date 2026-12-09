@@ -110,7 +110,7 @@ const paymentsNav = {
 
 /** LegalConnect's own staff belong to no firm, so they see only the platform screens. */
 const platformNav = [
-  { title: "Online payments", href: "/platform", icon: RiBankCardLine },
+  { title: "Platform", href: "/platform", icon: RiBankCardLine },
   settingsNav,
 ];
 

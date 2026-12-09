@@ -29,6 +29,8 @@ import { formatDateString } from "@/lib/formatter";
 import type { Merchant, SettlementChange, TrustCollectionRequest } from "@/types/merchant";
 import { accountOf, MerchantStatusBadge } from "../settings/payments/_components/merchant-parts";
 import { PlatformGuard } from "./_components/platform-guard";
+import { StaffTab } from "./_components/staff-tab";
+import { DefaultsTab } from "./_components/defaults-tab";
 
 const STATUS_FILTERS = [
   { value: "KYC_REQUIRED", label: "Waiting for review" },
@@ -277,7 +279,7 @@ function TrustCollection() {
   );
 }
 
-const TABS = ["applications", "payout-changes", "trust-collection"] as const;
+const TABS = ["applications", "payout-changes", "trust-collection", "staff", "defaults"] as const;
 
 export default function PlatformPage() {
   const [tab, setTab] = useHashTab(TABS, "applications");
@@ -287,10 +289,11 @@ export default function PlatformPage() {
         Platform
       </p>
       <h1 className="mt-2 font-newsreader text-[28px] font-medium text-foreground">
-        Online payments
+        LegalConnect platform
       </h1>
       <p className="mt-1.5 max-w-xl text-sm text-muted-foreground">
-        Review firms&apos; payment applications, link them to Credo and turn payments on.
+        Review firms&apos; payment applications and turn payments on, manage the platform team and
+        set defaults for every firm.
       </p>
       <Tabs
         value={tab}
@@ -301,6 +304,8 @@ export default function PlatformPage() {
           <TabsTrigger value="applications">Applications</TabsTrigger>
           <TabsTrigger value="payout-changes">Payout account changes</TabsTrigger>
           <TabsTrigger value="trust-collection">Trust collection</TabsTrigger>
+          <TabsTrigger value="staff">Platform team</TabsTrigger>
+          <TabsTrigger value="defaults">Defaults</TabsTrigger>
         </TabsList>
         <TabsContent value="applications" className="mt-4">
           <Applications />
@@ -310,6 +315,12 @@ export default function PlatformPage() {
         </TabsContent>
         <TabsContent value="trust-collection" className="mt-4">
           <TrustCollection />
+        </TabsContent>
+        <TabsContent value="staff" className="mt-4">
+          <StaffTab />
+        </TabsContent>
+        <TabsContent value="defaults" className="mt-4">
+          <DefaultsTab />
         </TabsContent>
       </Tabs>
     </PlatformGuard>

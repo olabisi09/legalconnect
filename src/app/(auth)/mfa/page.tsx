@@ -1,13 +1,16 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
+import Link from "next/link";
 import { AuthForm } from "@/components/auth-form";
 import { useEnableMFA, useVerifyMFA } from "@/hooks/features/use-auth";
 import { FormProvider, useForm } from "react-hook-form";
 import { FormInput } from "@/components/forms/form-input";
 import z from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useAuthStore } from "@/store/auth-store";
+import { isPlatformStaff } from "@/lib/platform";
 import { AppButton } from "@/components/app-button";
 import { RiShieldLine } from "@remixicon/react";
 import { MfaQr } from "@/components/mfa-qr";
@@ -28,7 +31,22 @@ type MfaEnrollment = {
 type Step = "prompt" | "verify";
 
 export default function MFAPage() {
+  return (
+    <Suspense fallback={null}>
+      <MfaSetup />
+    </Suspense>
+  );
+}
+
+/**
+ * Two-factor setup. With ?required=1 the firm requires it: the person arrives from sign-in holding
+ * only a 15-minute setup token, can't skip, and is signed in properly once the code is confirmed.
+ */
+function MfaSetup() {
   const router = useRouter();
+  const required = useSearchParams().get("required") === "1";
+  const setAuthState = useAuthStore((s) => s.setAuthState);
+  const [home, setHome] = useState("/dashboard");
   const enableMfa = useEnableMFA();
   const verifyMfa = useVerifyMFA();
 
@@ -45,7 +63,7 @@ export default function MFAPage() {
   });
   const { handleSubmit } = form;
 
-  const goToDashboard = () => router.replace("/dashboard");
+  const goToDashboard = () => router.replace(home);
 
   const handleEnable = async () => {
     try {
@@ -61,10 +79,27 @@ export default function MFAPage() {
     setVerifyError(null);
     try {
       const result = await verifyMfa.mutateAsync({ code: values.code });
+      let next = "/dashboard";
+      if (result?.auth?.accessToken) {
+        // Confirmed with the setup token: these are the real sign-in tokens.
+        const session = await fetch("/api/auth/session", {
+          method: "POST",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            accessToken: result.auth.accessToken,
+            refreshToken: result.auth.refreshToken,
+          }),
+        });
+        if (!session.ok) throw new Error("Unable to create authenticated session");
+        setAuthState({ user: result.auth.user });
+        if (isPlatformStaff(result.auth.user)) next = "/platform";
+      }
+      setHome(next);
       if (result?.backupCodes?.length) {
         setBackupCodes(result.backupCodes);
       } else {
-        goToDashboard();
+        router.replace(next);
       }
     } catch {
       setVerifyError("That code didn't match. Check your app and try again.");
@@ -106,15 +141,7 @@ export default function MFAPage() {
       <AuthForm
         title="Scan and confirm"
         subtitle="Add this account to your authenticator app, then enter the code it generates."
-        footer={
-          <button
-            type="button"
-            onClick={goToDashboard}
-            className="text-lc-slate underline underline-offset-2 hover:text-lc-ink"
-          >
-            Skip for now
-          </button>
-        }
+        footer={required ? <SignInAgain /> : <SkipButton onClick={goToDashboard} />}
       >
         <div className="space-y-6">
           <div className="rounded-[3px] border border-lc-ink/12 bg-lc-paper-warm p-6">
@@ -172,17 +199,13 @@ export default function MFAPage() {
 
   return (
     <AuthForm
-      title="Add an extra layer of protection"
-      subtitle="Two-factor authentication protects your account even if your password is compromised."
-      footer={
-        <button
-          type="button"
-          onClick={goToDashboard}
-          className="text-lc-slate underline underline-offset-2 hover:text-lc-ink"
-        >
-          Skip for now
-        </button>
+      title={required ? "Your firm requires two-factor sign-in" : "Add an extra layer of protection"}
+      subtitle={
+        required
+          ? "Set it up now to finish signing in. It takes about a minute."
+          : "Two-factor authentication protects your account even if your password is compromised."
       }
+      footer={required ? <SignInAgain /> : <SkipButton onClick={goToDashboard} />}
     >
       <div className="space-y-6">
         <div className="flex flex-col items-center gap-4 rounded-[3px] border border-lc-ink/12 bg-lc-paper-warm px-6 py-8 text-center">
@@ -198,8 +221,9 @@ export default function MFAPage() {
 
         {enableMfa.isError ? (
           <p className="text-center text-sm text-lc-stamp">
-            Something went wrong setting up two-factor authentication. Please
-            try again.
+            {required
+              ? "Setup timed out or couldn't start. Sign in again to get a fresh start."
+              : "Something went wrong setting up two-factor authentication. Please try again."}
           </p>
         ) : null}
 
@@ -214,5 +238,26 @@ export default function MFAPage() {
         </AppButton>
       </div>
     </AuthForm>
+  );
+}
+
+function SkipButton({ onClick }: { onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="text-lc-slate underline underline-offset-2 hover:text-lc-ink"
+    >
+      Skip for now
+    </button>
+  );
+}
+
+/** Setup tokens last 15 minutes; after that the only way on is to sign in again. */
+function SignInAgain() {
+  return (
+    <Link href="/login" className="text-lc-slate underline underline-offset-2 hover:text-lc-ink">
+      Start again from sign in
+    </Link>
   );
 }

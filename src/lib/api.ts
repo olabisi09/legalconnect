@@ -22,6 +22,9 @@ import type {
   MfaStatus,
   MfaVerifyResult,
   MyProfile,
+  PlatformRole,
+  PlatformSettings,
+  PlatformStaff,
   ProfilePayload,
   RoleInfo,
   Session,
@@ -48,9 +51,12 @@ import {
   CaseStage,
 } from "@/types/case";
 import {
+  FirmProfilePayload,
+  FirmSecuritySettings,
   Organization,
   OrganizationDetail,
   OrganizationParams,
+  PasswordPolicy,
 } from "@/types/organization";
 import { Notification } from "@/types/notification";
 import { Event, EventPayload } from "@/types/event";
@@ -412,6 +418,41 @@ export const orgAPI = {
   getOrgDetails: async (orgId: string) =>
     await apiClient
       .get<ApiResponse<OrganizationDetail>>(`/organizations/${orgId}`)
+      .then(unwrap),
+  /** Needs ORGANIZATION:USER_INVITE. Empty strings clear optional fields. */
+  updateFirm: async ({ orgId, ...payload }: FirmProfilePayload & { orgId: string }) =>
+    await apiClient
+      .put<ApiResponse<OrganizationDetail>>(`/organizations/${orgId}`, payload)
+      .then(unwrap),
+  /** PNG or JPEG up to 2 MB. Shown on invoices, client emails and the portal. */
+  uploadLogo: async ({ orgId, file }: { orgId: string; file: File }) => {
+    const form = new FormData();
+    form.append("file", file);
+    return await apiClient
+      .post<ApiResponse<OrganizationDetail>>(`/organizations/${orgId}/logo`, form)
+      .then(unwrap);
+  },
+  removeLogo: async (orgId: string) =>
+    await apiClient
+      .delete<ApiResponse<OrganizationDetail>>(`/organizations/${orgId}/logo`)
+      .then(unwrap),
+  securitySettings: async (orgId: string) =>
+    await apiClient
+      .get<ApiResponse<FirmSecuritySettings>>(`/organizations/${orgId}/settings`)
+      .then(unwrap),
+  /** Any subset of the settings. */
+  updateSecuritySettings: async ({
+    orgId,
+    ...patch
+  }: Partial<FirmSecuritySettings> & { orgId: string }) =>
+    await apiClient
+      .patch<ApiResponse<FirmSecuritySettings>>(`/organizations/${orgId}/settings`, patch)
+      .then(unwrap),
+  passwordPolicy: async () =>
+    await apiClient.get<ApiResponse<PasswordPolicy>>("/admin/password-policy").then(unwrap),
+  updatePasswordPolicy: async (policy: PasswordPolicy) =>
+    await apiClient
+      .put<ApiResponse<PasswordPolicy>>("/admin/password-policy", policy)
       .then(unwrap),
 };
 
@@ -1439,6 +1480,13 @@ export const accountAPI = {
     await apiClient.get<ApiResponse<Session[]>>("/auth/sessions").then(unwrap),
   signOutSession: async (id: string) =>
     await apiClient.delete<ApiResponse<unknown>>(`/auth/sessions/${id}`).then(unwrap),
+  requestEmailChange: async (payload: { newEmail: string; currentPassword: string }) =>
+    await apiClient.post<ApiResponse<unknown>>("/users/me/email-change", payload).then(unwrap),
+  cancelEmailChange: async () =>
+    await apiClient.delete<ApiResponse<unknown>>("/users/me/email-change").then(unwrap),
+  /** From the link in the new inbox; works signed out. */
+  confirmEmailChange: async (token: string) =>
+    await apiClient.post<ApiResponse<unknown>>("/auth/email-change/confirm", { token }).then(unwrap),
   signOutOthers: async () =>
     await apiClient
       .post<ApiResponse<{ signedOut: number }>>("/auth/sessions/revoke-others")
@@ -1482,4 +1530,32 @@ export const firmSettingsAPI = {
     await apiClient
       .post<ApiResponse<unknown>>(`/organizations/${orgId}/api-keys/${id}/revoke`, { reason })
       .then(unwrap),
+};
+
+/** LegalConnect's own staff and platform-wide defaults. */
+export const platformAdminAPI = {
+  settings: async () =>
+    await apiClient.get<ApiResponse<PlatformSettings>>("/admin/platform/settings").then(unwrap),
+  /** Platform admins only; any subset. Attempts 3–50, minutes 1–1440. */
+  updateSettings: async (patch: Partial<PlatformSettings>) =>
+    await apiClient
+      .put<ApiResponse<PlatformSettings>>("/admin/platform/settings", patch)
+      .then(unwrap),
+  staff: async () =>
+    await apiClient.get<ApiResponse<PlatformStaff[]>>("/admin/platform/staff").then(unwrap),
+  inviteStaff: async (payload: {
+    email: string;
+    firstName: string;
+    lastName: string;
+    platformRole: PlatformRole;
+  }) =>
+    await apiClient
+      .post<ApiResponse<PlatformStaff>>("/admin/platform/staff/invite", payload)
+      .then(unwrap),
+  changeRole: async ({ userId, platformRole }: { userId: string; platformRole: PlatformRole }) =>
+    await apiClient
+      .patch<ApiResponse<PlatformStaff>>(`/admin/platform/staff/${userId}/role`, { platformRole })
+      .then(unwrap),
+  removeStaff: async (userId: string) =>
+    await apiClient.delete<ApiResponse<unknown>>(`/admin/platform/staff/${userId}`).then(unwrap),
 };

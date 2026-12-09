@@ -35,6 +35,9 @@ function NewKey({ value, onClose }: { value: string; onClose: () => void }) {
   return (
     <Notice tone="warn">
       <p className="font-medium">Copy this key now. It won&apos;t be shown again.</p>
+      <p className="mt-1">
+        It&apos;s the key and its secret together. Send it in the <span className="font-plexmono">X-API-Key</span> header.
+      </p>
       <div className="mt-2 break-all rounded-[3px] bg-white/70 px-3 py-2 font-plexmono text-[13px]">
         {value}
       </div>
@@ -86,8 +89,14 @@ export function ApiKeysTab() {
           {k.status?.toUpperCase() !== "ACTIVE" ? (
             <span className="ml-1 font-plexmono text-[10px] uppercase text-lc-stamp">{k.status}</span>
           ) : null}
+          {k.needsRotation && k.status?.toUpperCase() === "ACTIVE" ? (
+            <span className="ml-1 rounded-full bg-amber-50 px-2 py-0.5 font-plexmono text-[10px] uppercase text-amber-800">
+              Replace to use
+            </span>
+          ) : null}
         </p>
         <p className="text-xs text-muted-foreground">
+          {k.secretLastFour ? `Secret …${k.secretLastFour} · ` : ""}
           Created {formatWhen(k.createdAt)} · last used {k.lastUsedAt ? formatWhen(k.lastUsedAt) : "never"}
           {k.expiresAt ? ` · expires ${formatWhen(k.expiresAt)}` : ""}
         </p>
@@ -114,6 +123,11 @@ export function ApiKeysTab() {
         <div className="space-y-4">
           {plain ? <NewKey value={plain} onClose={() => setPlain(null)} /> : null}
           <Notice>Keys can&apos;t be limited to certain data yet, so only give them to systems you trust.</Notice>
+          {active.some((k) => k.needsRotation) ? (
+            <Notice tone="warn">
+              Some older keys lost their secret and won&apos;t work until you replace them.
+            </Notice>
+          ) : null}
           {isLoading ? (
             <p className="text-sm text-muted-foreground">Loading…</p>
           ) : active.length ? (

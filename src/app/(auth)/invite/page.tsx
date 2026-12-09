@@ -1,4 +1,5 @@
 "use client";
+import { isPlatformStaff } from "@/lib/platform";
 
 import { Suspense, useState } from "react";
 import Link from "next/link";
@@ -69,7 +70,8 @@ function AcceptInvitationForm() {
       }
 
       setAuthState({ user: res.user });
-      router.replace("/dashboard");
+      // Platform staff invitations (type=platform) land on the platform screens.
+      router.replace(isPlatformStaff(res.user) ? "/platform" : "/dashboard");
     } catch {
       setFormError(
         "That invite link may have expired. Ask your admin to resend it.",

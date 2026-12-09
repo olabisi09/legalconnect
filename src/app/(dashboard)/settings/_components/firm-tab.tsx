@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { RiArrowRightLine } from "@remixicon/react";
-import { useOrgProfile } from "@/hooks/features/use-orgs";
 import { useSubscription } from "@/hooks/features/use-settings";
 import { usePermission } from "@/hooks/use-permission";
 import { formatMoney } from "@/lib/formatter";
@@ -10,6 +9,7 @@ import { P } from "@/lib/permissions";
 import { canViewPayments } from "@/lib/platform";
 import { useAuthStore } from "@/store/auth-store";
 import { Notice, SettingsSection } from "./settings-ui";
+import { FirmProfileSections } from "./firm-profile";
 
 function Row({ label, value }: { label: string; value?: React.ReactNode }) {
   return (
@@ -60,24 +60,6 @@ function Plan({ orgId }: { orgId: string }) {
   );
 }
 
-function FirmDetails({ orgId }: { orgId: string }) {
-  const { data: org } = useOrgProfile(orgId);
-  if (!org) return <p className="text-sm text-muted-foreground">Loading…</p>;
-  return (
-    <div className="max-w-lg">
-      <Row label="Name" value={org.name} />
-      <Row label="Type" value={org.type?.replaceAll("_", " ").toLowerCase()} />
-      <Row label="Jurisdiction" value={org.jurisdiction} />
-      <Row label="Main email" value={org.primaryEmail} />
-      <Row label="Main phone" value={org.primaryPhone} />
-      <Row label="Billing email" value={org.billingEmail} />
-      <p className="mt-3 text-xs text-muted-foreground">
-        Editing the firm&apos;s details and logo is coming next.
-      </p>
-    </div>
-  );
-}
-
 function LinkCard({ href, title, text }: { href: string; title: string; text: string }) {
   return (
     <Link
@@ -113,11 +95,7 @@ export function FirmTab({ showPlan, showDetails }: { showPlan: boolean; showDeta
 
   return (
     <div>
-      {showDetails ? (
-        <SettingsSection title="Firm details" description="As clients see them on invoices and emails.">
-          <FirmDetails orgId={orgId} />
-        </SettingsSection>
-      ) : null}
+      {showDetails ? <FirmProfileSections orgId={orgId} /> : null}
       {showPlan ? (
         <SettingsSection title="Plan and seats" description="Set by LegalConnect. Contact us to change your plan.">
           <Plan orgId={orgId} />

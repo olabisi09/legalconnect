@@ -385,7 +385,7 @@ export default function PlatformMerchantPage() {
         className="mb-4 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
       >
         <RiArrowLeftLine className="size-4" />
-        Online payments
+        Platform
       </Link>
       {params?.orgId ? <MerchantReview orgId={params.orgId} /> : null}
     </PlatformGuard>
