@@ -58,7 +58,12 @@ import {
   OrganizationParams,
   PasswordPolicy,
 } from "@/types/organization";
-import { Notification } from "@/types/notification";
+import {
+  Notification,
+  NotificationPreferences,
+  NotificationPreferencesPatch,
+  NotificationTypeInfo,
+} from "@/types/notification";
 import { Event, EventPayload } from "@/types/event";
 import {
   AcceptInvitationPayload,
@@ -554,6 +559,18 @@ export const notificationAPI = {
       .post<
         ApiResponse<{ message: string }>
       >(isClientRole() ? "/client/notifications/read-all" : "/notifications/read-all")
+      .then(unwrap),
+  /** Staff only: which notifications exist and which of them can be turned off. */
+  types: async () =>
+    await apiClient.get<ApiResponse<NotificationTypeInfo[]>>("/notifications/types").then(unwrap),
+  preferences: async () =>
+    await apiClient
+      .get<ApiResponse<NotificationPreferences>>("/notifications/preferences")
+      .then(unwrap),
+  /** Sends only what changed; the backend keeps the rest. */
+  updatePreferences: async (patch: NotificationPreferencesPatch) =>
+    await apiClient
+      .patch<ApiResponse<NotificationPreferences>>("/notifications/preferences", patch)
       .then(unwrap),
 };
 

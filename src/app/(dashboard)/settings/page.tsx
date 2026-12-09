@@ -10,9 +10,10 @@ import { TeamSection } from "../organizations/_components/team";
 import { AccountTab } from "./_components/account-tab";
 import { ApiKeysTab } from "./_components/api-keys-tab";
 import { FirmTab } from "./_components/firm-tab";
+import { NotificationsTab } from "./_components/notifications-tab";
 import { SecurityTab } from "./_components/security-tab";
 
-const TABS = ["account", "security", "team", "firm", "api-keys"] as const;
+const TABS = ["account", "security", "notifications", "team", "firm", "api-keys"] as const;
 type Tab = (typeof TABS)[number];
 
 export default function SettingsPage() {
@@ -23,7 +24,7 @@ export default function SettingsPage() {
 
   if (!isHydrated || !user) return null;
 
-  // Account and security are for everyone; the rest follow the backend's rules for each endpoint.
+  // Account, security and notifications are for everyone; the rest follow the backend's rules for each endpoint.
   const inFirm = Boolean(user.orgId) && !isPlatformStaff(user);
   const canManageTeam = inFirm && has(P.ORGANIZATION_USER_INVITE);
   const canSeePlan = inFirm && ["SUPER_ADMIN", "ADMIN", "FINANCE"].includes(user.role);
@@ -31,6 +32,7 @@ export default function SettingsPage() {
   const shown: Record<Tab, boolean> = {
     account: true,
     security: true,
+    notifications: true,
     team: canManageTeam,
     firm: canManageTeam || canSeePlan,
     "api-keys": canManageKeys,
@@ -51,6 +53,7 @@ export default function SettingsPage() {
         <TabsList variant="line">
           <TabsTrigger value="account">My account</TabsTrigger>
           <TabsTrigger value="security">Sign-in and security</TabsTrigger>
+          <TabsTrigger value="notifications">Notifications</TabsTrigger>
           {shown.team ? <TabsTrigger value="team">Team</TabsTrigger> : null}
           {shown.firm ? <TabsTrigger value="firm">Firm</TabsTrigger> : null}
           {shown["api-keys"] ? <TabsTrigger value="api-keys">API keys</TabsTrigger> : null}
@@ -60,6 +63,9 @@ export default function SettingsPage() {
         </TabsContent>
         <TabsContent value="security">
           <SecurityTab />
+        </TabsContent>
+        <TabsContent value="notifications">
+          <NotificationsTab />
         </TabsContent>
         {shown.team ? (
           <TabsContent value="team" className="pt-6">
