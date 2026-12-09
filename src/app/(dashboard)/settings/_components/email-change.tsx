@@ -83,6 +83,7 @@ export function EmailField({ profile }: { profile: MyProfile }) {
               <Input
                 id="new-email"
                 type="email"
+                name="new-email"
                 // Not "email": browsers fill in the current address, which is the one being replaced.
                 autoComplete="off"
                 value={newEmail}
@@ -91,6 +92,18 @@ export function EmailField({ profile }: { profile: MyProfile }) {
             </div>
             <div className="space-y-1">
               <Label htmlFor="email-password">Current password</Label>
+              {/* Password managers fill the field just before a password with the saved username.
+                  Give them this hidden one, so the new-email box stays empty. */}
+              <input
+                type="text"
+                name="username"
+                autoComplete="username"
+                value={profile.email}
+                readOnly
+                tabIndex={-1}
+                aria-hidden="true"
+                className="sr-only"
+              />
               <Input
                 id="email-password"
                 type="password"
