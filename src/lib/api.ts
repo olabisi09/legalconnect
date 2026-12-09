@@ -11,13 +11,23 @@ import {
   RegisterPayload,
   RegisterResponse,
 } from "@/types/auth";
-import {
-  LawyerProfileResponse,
-  UpdateLawyerProfileRequest,
-  UpdateUserProfileRequest,
-  UserProfileResponse,
-} from "../types/profile";
 import { AuditLog } from "@/types/admin";
+import type {
+  ApiKey,
+  ApiKeyWithSecret,
+  BackupCodes,
+  LawyerProfile,
+  LawyerProfilePayload,
+  MfaEnrollment,
+  MfaStatus,
+  MfaVerifyResult,
+  MyProfile,
+  ProfilePayload,
+  RoleInfo,
+  Session,
+  Subscription,
+} from "@/types/settings";
+import type { UserInfo } from "@/types/auth";
 import type {
   BusinessInfoPayload,
   KycDocumentType,
@@ -168,40 +178,6 @@ export const authAPI = {
 
   verifyMFA: async (payload: { code: string }) =>
     await apiClient.post("/auth/mfa/verify", payload).then(unwrap),
-};
-
-export const profileAPI = {
-  getUserProfile: async (userId: string) =>
-    await apiClient
-      .get<ApiResponse<UserProfileResponse>>(`/users/${userId}/profile`)
-      .then(unwrap),
-
-  updateUserProfile: async (
-    userId: string,
-    payload: UpdateUserProfileRequest,
-  ) =>
-    await apiClient
-      .put<
-        ApiResponse<UserProfileResponse>
-      >(`/users/${userId}/profile`, payload)
-      .then(unwrap),
-
-  getLawyerProfile: async (userId: string) =>
-    await apiClient
-      .get<
-        ApiResponse<LawyerProfileResponse>
-      >(`/users/${userId}/lawyer-profile`)
-      .then(unwrap),
-
-  upsertLawyerProfile: async (
-    userId: string,
-    payload: UpdateLawyerProfileRequest,
-  ) =>
-    await apiClient
-      .put<
-        ApiResponse<LawyerProfileResponse>
-      >(`/users/${userId}/lawyer-profile`, payload)
-      .then(unwrap),
 };
 
 export const auditAPI = {
@@ -1405,5 +1381,102 @@ export const platformAPI = {
         `/admin/platform/trust-accounts/${id}/online-collection`,
         { serviceCode },
       )
+      .then(unwrap),
+};
+
+/** The signed-in person's own account: profile, password, two-factor and sessions. */
+export const accountAPI = {
+  me: async () => await apiClient.get<ApiResponse<UserInfo>>("/auth/me").then(unwrap),
+  profile: async (userId: string) =>
+    await apiClient.get<ApiResponse<MyProfile>>(`/users/${userId}/profile`).then(unwrap),
+  updateProfile: async ({ userId, ...payload }: ProfilePayload & { userId: string }) =>
+    await apiClient
+      .put<ApiResponse<MyProfile>>(`/users/${userId}/profile`, payload)
+      .then(unwrap),
+  /** JPEG or PNG, up to 5 MB. */
+  uploadPhoto: async ({ userId, file }: { userId: string; file: File }) => {
+    const form = new FormData();
+    form.append("file", file);
+    return await apiClient
+      .post<ApiResponse<MyProfile>>(`/users/${userId}/profile/photo`, form)
+      .then(unwrap);
+  },
+  removePhoto: async (userId: string) =>
+    await apiClient
+      .delete<ApiResponse<MyProfile>>(`/users/${userId}/profile/photo`)
+      .then(unwrap),
+  lawyerProfile: async (userId: string) =>
+    await apiClient
+      .get<ApiResponse<LawyerProfile>>(`/users/${userId}/lawyer-profile`)
+      .then(unwrap),
+  saveLawyerProfile: async ({ userId, ...payload }: LawyerProfilePayload & { userId: string }) =>
+    await apiClient
+      .put<ApiResponse<LawyerProfile>>(`/users/${userId}/lawyer-profile`, payload)
+      .then(unwrap),
+  /** Signs out the person's other sessions; this one stays. */
+  changePassword: async (payload: { currentPassword: string; newPassword: string }) =>
+    await apiClient.post<ApiResponse<unknown>>("/auth/password/change", payload).then(unwrap),
+  mfaStatus: async () =>
+    await apiClient.get<ApiResponse<MfaStatus>>("/auth/mfa/status").then(unwrap),
+  mfaEnroll: async () =>
+    await apiClient
+      .post<ApiResponse<MfaEnrollment>>("/auth/mfa/enroll", { type: "totp" })
+      .then(unwrap),
+  mfaVerify: async (code: string) =>
+    await apiClient
+      .post<ApiResponse<MfaVerifyResult>>("/auth/mfa/verify", { code })
+      .then(unwrap),
+  mfaDisable: async (payload: { currentPassword: string; code: string }) =>
+    await apiClient.post<ApiResponse<unknown>>("/auth/mfa/disable", payload).then(unwrap),
+  regenerateBackupCodes: async (code: string) =>
+    await apiClient
+      .post<ApiResponse<BackupCodes>>("/auth/mfa/backup-codes/regenerate", { code })
+      .then(unwrap),
+  sessions: async () =>
+    await apiClient.get<ApiResponse<Session[]>>("/auth/sessions").then(unwrap),
+  signOutSession: async (id: string) =>
+    await apiClient.delete<ApiResponse<unknown>>(`/auth/sessions/${id}`).then(unwrap),
+  signOutOthers: async () =>
+    await apiClient
+      .post<ApiResponse<{ signedOut: number }>>("/auth/sessions/revoke-others")
+      .then(unwrap),
+};
+
+/** Firm-level settings for admins: roles, seats and API keys. */
+export const firmSettingsAPI = {
+  roles: async () => await apiClient.get<ApiResponse<RoleInfo[]>>("/admin/roles").then(unwrap),
+  resendInvitation: async (id: string) =>
+    await apiClient
+      .post<ApiResponse<unknown>>(`/admin/users/${id}/resend-invitation`)
+      .then(unwrap),
+  resetMfa: async (id: string) =>
+    await apiClient.post<ApiResponse<unknown>>(`/admin/users/${id}/mfa/reset`).then(unwrap),
+  subscription: async (orgId: string) =>
+    await apiClient
+      .get<ApiResponse<Subscription>>(`/organizations/${orgId}/subscription`)
+      .then(unwrap),
+  apiKeys: async (orgId: string) =>
+    await apiClient.get<ApiResponse<ApiKey[]>>(`/organizations/${orgId}/api-keys`).then(unwrap),
+  generateApiKey: async ({
+    orgId,
+    ...payload
+  }: {
+    orgId: string;
+    environment: string;
+    expirationDays?: number;
+  }) =>
+    await apiClient
+      .post<ApiResponse<ApiKeyWithSecret>>(`/organizations/${orgId}/api-keys/generate`, payload)
+      .then(unwrap),
+  rotateApiKey: async ({ orgId, id, reason }: { orgId: string; id: string; reason?: string }) =>
+    await apiClient
+      .post<ApiResponse<ApiKeyWithSecret>>(`/organizations/${orgId}/api-keys/${id}/rotate`, {
+        reason,
+      })
+      .then(unwrap),
+  /** The reason is required and goes into the audit log. */
+  revokeApiKey: async ({ orgId, id, reason }: { orgId: string; id: string; reason: string }) =>
+    await apiClient
+      .post<ApiResponse<unknown>>(`/organizations/${orgId}/api-keys/${id}/revoke`, { reason })
       .then(unwrap),
 };

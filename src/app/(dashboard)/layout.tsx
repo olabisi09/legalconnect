@@ -1,6 +1,7 @@
 import { AppSidebar } from "@/components/app-sidebar";
 import { RouteGuard } from "@/components/permission-guard";
 import { SiteHeader } from "@/components/site-header";
+import { SessionSync } from "@/components/session-sync";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 
 export default async function DashboardLayout({
@@ -17,6 +18,7 @@ export default async function DashboardLayout({
         } as React.CSSProperties
       }
     >
+      <SessionSync />
       <AppSidebar />
       <SidebarInset>
         <SiteHeader />

@@ -12,7 +12,7 @@ export function SiteHeader() {
   const routeMap: Record<string, string> = {
     "/dashboard": "Dashboard",
     "/matters": "Matters",
-    "/profile": "Profile",
+    "/settings": "Settings",
     "/settings/payments": "Payments setup",
     "/platform": "Online payments",
   };

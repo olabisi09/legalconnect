@@ -9,12 +9,10 @@ import {
   RiCalendarLine,
   RiFileSearchLine,
   RiScrollToBottomLine,
-  RiBuilding2Line,
   RiSettings3Line,
   RiExpandUpDownLine,
   RiLogoutBoxRLine,
   RiHomeLine,
-  RiUserLine,
   RiTimeLine,
   RiBankCardLine,
 } from "@remixicon/react";
@@ -50,6 +48,8 @@ interface NavItem {
   href: string;
   icon: React.ElementType;
   permission?: Permission;
+  /** Highlight only on this exact path, not on pages below it. */
+  exact?: boolean;
 }
 
 const practiceNav = [
@@ -97,14 +97,10 @@ const firmNav = [
     // Same rule as the backend's firm audit log (AuthExpressions.ADMIN): firm admins only.
     permission: P.ORGANIZATION_USER_INVITE,
   },
-  {
-    title: "Organizations",
-    href: "/organizations",
-    icon: RiBuilding2Line,
-    permission: P.ORGANIZATION_READ,
-  },
-  { title: "Profile", href: "/profile", icon: RiUserLine },
 ];
+
+/** Everyone's own settings, plus the firm's for admins. Exact match, so Payments setup lights up on its own. */
+const settingsNav = { title: "Settings", href: "/settings", icon: RiSettings3Line, exact: true };
 
 const paymentsNav = {
   title: "Payments setup",
@@ -114,8 +110,8 @@ const paymentsNav = {
 
 /** LegalConnect's own staff belong to no firm, so they see only the platform screens. */
 const platformNav = [
-  { title: "Online payments", href: "/platform", icon: RiSettings3Line },
-  { title: "Profile", href: "/profile", icon: RiUserLine },
+  { title: "Online payments", href: "/platform", icon: RiBankCardLine },
+  settingsNav,
 ];
 
 function NavGroup({
@@ -139,7 +135,7 @@ function NavGroup({
           .map((item) => (
             <SidebarMenuItem key={item.href}>
               <SidebarMenuButton
-                isActive={pathname.startsWith(item.href)}
+                isActive={item.exact ? pathname === item.href : pathname.startsWith(item.href)}
                 render={
                   <Link href={item.href}>
                     <item.icon />
@@ -186,7 +182,7 @@ export function AppSidebar() {
             <NavGroup label="FINANCE" items={financeNav} pathname={pathname} />
             <NavGroup
               label="FIRM"
-              items={canViewPayments(user) ? [...firmNav, paymentsNav] : firmNav}
+              items={[...firmNav, ...(canViewPayments(user) ? [paymentsNav] : []), settingsNav]}
               pathname={pathname}
             />
           </>
