@@ -9,13 +9,12 @@ import {
   RiCalendarLine,
   RiFileSearchLine,
   RiScrollToBottomLine,
-  RiBuilding2Line,
   RiSettings3Line,
   RiExpandUpDownLine,
   RiLogoutBoxRLine,
   RiHomeLine,
-  RiUserLine,
   RiTimeLine,
+  RiBankCardLine,
 } from "@remixicon/react";
 
 import {
@@ -42,12 +41,15 @@ import { useLogout } from "@/hooks/features/use-auth";
 import { getInitials } from "@/lib/utils";
 import { P, Permission } from "@/lib/permissions";
 import { usePermission } from "@/hooks/use-permission";
+import { canViewPayments, isPlatformStaff } from "@/lib/platform";
 
 interface NavItem {
   title: string;
   href: string;
   icon: React.ElementType;
   permission?: Permission;
+  /** Highlight only on this exact path, not on pages below it. */
+  exact?: boolean;
 }
 
 const practiceNav = [
@@ -95,14 +97,21 @@ const firmNav = [
     // Same rule as the backend's firm audit log (AuthExpressions.ADMIN): firm admins only.
     permission: P.ORGANIZATION_USER_INVITE,
   },
-  {
-    title: "Organizations",
-    href: "/organizations",
-    icon: RiBuilding2Line,
-    permission: P.ORGANIZATION_READ,
-  },
-  { title: "Profile", href: "/profile", icon: RiUserLine },
-  { title: "Settings", href: "/settings", icon: RiSettings3Line },
+];
+
+/** Everyone's own settings, plus the firm's for admins. Exact match, so Payments setup lights up on its own. */
+const settingsNav = { title: "Settings", href: "/settings", icon: RiSettings3Line, exact: true };
+
+const paymentsNav = {
+  title: "Payments setup",
+  href: "/settings/payments",
+  icon: RiBankCardLine,
+};
+
+/** LegalConnect's own staff belong to no firm, so they see only the platform screens. */
+const platformNav = [
+  { title: "Platform", href: "/platform", icon: RiBankCardLine },
+  settingsNav,
 ];
 
 function NavGroup({
@@ -126,7 +135,7 @@ function NavGroup({
           .map((item) => (
             <SidebarMenuItem key={item.href}>
               <SidebarMenuButton
-                isActive={pathname.startsWith(item.href)}
+                isActive={item.exact ? pathname === item.href : pathname.startsWith(item.href)}
                 render={
                   <Link href={item.href}>
                     <item.icon />
@@ -158,16 +167,26 @@ export function AppSidebar() {
               LegalConnect
             </span>
             <span className="font-plexmono text-[10px] text-sidebar-foreground/50">
-              {user?.orgName || "No organization"}
+              {user?.orgName || (isPlatformStaff(user) ? "Platform team" : "No organization")}
             </span>
           </div>
         </div>
       </SidebarHeader>
 
       <SidebarContent>
-        <NavGroup label="PRACTICE" items={practiceNav} pathname={pathname} />
-        <NavGroup label="FINANCE" items={financeNav} pathname={pathname} />
-        <NavGroup label="FIRM" items={firmNav} pathname={pathname} />
+        {isPlatformStaff(user) ? (
+          <NavGroup label="PLATFORM" items={platformNav} pathname={pathname} />
+        ) : (
+          <>
+            <NavGroup label="PRACTICE" items={practiceNav} pathname={pathname} />
+            <NavGroup label="FINANCE" items={financeNav} pathname={pathname} />
+            <NavGroup
+              label="FIRM"
+              items={[...firmNav, ...(canViewPayments(user) ? [paymentsNav] : []), settingsNav]}
+              pathname={pathname}
+            />
+          </>
+        )}
       </SidebarContent>
 
       <SidebarFooter className="border-t border-sidebar-border">

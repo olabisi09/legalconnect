@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { FormProvider, useForm } from "react-hook-form";
+import { FormProvider, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import z from "zod";
 import { RiUserAddLine } from "@remixicon/react";
@@ -20,24 +20,16 @@ import {
 } from "@/components/ui/dialog";
 
 import { useInviteUser } from "@/hooks/features/use-team";
-import { OrgRole } from "@/types/auth";
 import { FormSelect } from "@/components/forms/form-select";
-
-const ROLES: { value: OrgRole; label: string }[] = [
-  { value: "ADMIN", label: "Admin" },
-  { value: "LAWYER", label: "Lawyer" },
-  { value: "PARALEGAL", label: "Paralegal" },
-  { value: "FINANCE", label: "Finance" },
-  { value: "CLIENT", label: "Client" },
-];
+import { useRoles } from "@/hooks/features/use-settings";
+import { normalizeApiError } from "@/lib/error";
 
 const inviteSchema = z.object({
   email: z.email("Enter a valid email address"),
   firstName: z.string().min(1, "First name is required"),
   lastName: z.string().min(1, "Last name is required"),
-  role: z.enum(["ADMIN", "LAWYER", "PARALEGAL", "FINANCE", "CLIENT"], {
-    message: "Select a role",
-  }),
+  // Staff roles only (clients are invited from a case). The list comes from GET /admin/roles.
+  role: z.string().min(1, "Select a role"),
 });
 
 type InviteValues = z.infer<typeof inviteSchema>;
@@ -45,15 +37,31 @@ type InviteValues = z.infer<typeof inviteSchema>;
 export function InviteMemberDialog() {
   const [open, setOpen] = useState(false);
   const inviteUser = useInviteUser();
+  const { data: roles } = useRoles(open);
+  const roleOptions = (roles ?? [])
+    .filter((r) => r.assignable)
+    .map((r) => ({ value: r.role, label: r.label }));
+  const [seatError, setSeatError] = useState<string | null>(null);
 
   const form = useForm<InviteValues>({
-    defaultValues: { email: "", firstName: "", lastName: "", role: undefined },
+    defaultValues: { email: "", firstName: "", lastName: "", role: "" },
     resolver: zodResolver(inviteSchema),
   });
   const { handleSubmit, reset } = form;
+  const chosenRole = useWatch({ control: form.control, name: "role" });
+  const chosen = roles?.find((r) => r.role === chosenRole);
 
   const onSubmit = async (values: InviteValues) => {
-    await inviteUser.mutateAsync(values);
+    setSeatError(null);
+    try {
+      await inviteUser.mutateAsync(values);
+    } catch (e) {
+      const err = normalizeApiError(e);
+      if (err.errorCode === "SEAT_LIMIT_REACHED") {
+        setSeatError("Every seat on your plan is taken. Deactivate someone or ask LegalConnect for more seats.");
+      }
+      return;
+    }
     reset();
     setOpen(false);
   };
@@ -122,7 +130,11 @@ export function InviteMemberDialog() {
               />
             </div>
 
-            <FormSelect name="role" label="Role" options={ROLES} />
+            <FormSelect name="role" label="Role" placeholder="Choose a role" options={roleOptions} />
+            {chosen ? (
+              <p className="-mt-2 text-xs text-muted-foreground">{chosen.description}</p>
+            ) : null}
+            {seatError ? <p className="text-sm text-lc-stamp">{seatError}</p> : null}
 
             <DialogFooter className="pt-2">
               <Button

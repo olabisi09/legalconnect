@@ -14,8 +14,12 @@ export interface RegisterPayload {
 }
 
 export interface AuthResponse {
+  /** Absent when the firm requires two-factor and the person hasn't set it up yet. */
   accessToken: string;
   refreshToken: string;
+  /** The firm requires two-factor: set it up with enrollmentToken (15 minutes) before signing in. */
+  mfaEnrollmentRequired?: boolean;
+  enrollmentToken?: string;
   tokenType: string;
   expiresIn: number;
   user: UserInfo;
@@ -31,6 +35,8 @@ export interface UserInfo {
   orgName: string | null;
   mfaRequired: boolean;
   permissions: Permission[];
+  /** ORG_USER, or a LegalConnect staff role (PLATFORM_ADMIN, PLATFORM_SUPPORT, PLATFORM_AUDITOR). */
+  platformRole?: string | null;
 }
 
 export interface RegisterResponse {

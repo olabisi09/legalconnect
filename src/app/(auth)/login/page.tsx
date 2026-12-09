@@ -1,4 +1,6 @@
 "use client";
+import { startMfaEnrollmentSession } from "@/lib/mfa-enrollment";
+import { isPlatformStaff } from "@/lib/platform";
 import { AuthForm } from "@/components/auth-form";
 
 import Link from "next/link";
@@ -61,7 +63,13 @@ export default function LoginPage() {
           setAuthState({ user: res.user });
           const redirectTo = localStorage.getItem(APP_REDIRECT_TO_KEY);
           localStorage.removeItem(APP_REDIRECT_TO_KEY);
-          router.replace(redirectTo ?? "/dashboard");
+          // Platform staff have no firm, so the firm dashboard has nothing for them.
+          router.replace(
+            redirectTo ?? (isPlatformStaff(res.user) ? "/platform" : "/dashboard"),
+          );
+        } else if (res.mfaEnrollmentRequired && res.enrollmentToken) {
+          await startMfaEnrollmentSession(res.enrollmentToken);
+          router.replace("/mfa?required=1");
         } else if (res.user?.mfaRequired) {
           setIsMfaRequired(true);
         }

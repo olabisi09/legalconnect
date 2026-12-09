@@ -73,8 +73,27 @@ export const useShareDocument = () => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: documentAPI.share,
-    onSuccess: () => {
+    onSuccess: (_data, vars) => {
       queryClient.invalidateQueries({ queryKey: [DOCUMENTS_QUERY_KEY] });
+      queryClient.invalidateQueries({ queryKey: ["document-shares", vars.id] });
+    },
+  });
+};
+
+export const useDocumentShares = (docId: string | null | undefined) =>
+  useQuery({
+    queryKey: ["document-shares", docId],
+    queryFn: () => documentAPI.shares(docId!),
+    enabled: Boolean(docId),
+  });
+
+export const useRevokeDocumentShare = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: documentAPI.revokeShare,
+    onSuccess: (_data, vars) => {
+      queryClient.invalidateQueries({ queryKey: [DOCUMENTS_QUERY_KEY] });
+      queryClient.invalidateQueries({ queryKey: ["document-shares", vars.id] });
     },
   });
 };
@@ -121,6 +140,19 @@ export const useRemoveEthicalWall = () => {
     mutationFn: documentAPI.removeEthicalWall,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [DOCUMENTS_QUERY_KEY] });
+    },
+  });
+};
+
+/** Accept or turn down a client's upload; the error shows in the drawer. */
+export const useClientReview = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: documentAPI.clientReview,
+    onError: () => {},
+    onSuccess: (_, { id }) => {
+      queryClient.invalidateQueries({ queryKey: [DOCUMENTS_QUERY_KEY] });
+      queryClient.invalidateQueries({ queryKey: ["document", id] });
     },
   });
 };

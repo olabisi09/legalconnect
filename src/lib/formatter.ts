@@ -1,9 +1,13 @@
 /** Shared locale for dashboard (charts, KPIs, tables). */
 export const DASHBOARD_LOCALE = "en-NG";
 
-/** Noon anchor avoids off-by-one labels around timezone boundaries for ISO date strings. */
+/**
+ * A date-only value ("2026-12-12") is anchored at local noon so it never shifts a day.
+ * A date-time ("2026-12-12T22:30:00Z", always UTC) is read as the instant it is, so a
+ * late-evening item shows on the viewer's own day rather than the UTC one.
+ */
 export function parseIsoCalendarDate(isoDate: string): Date {
-  return new Date(`${isoDate}T12:00:00`);
+  return isoDate.length > 10 ? new Date(isoDate) : new Date(`${isoDate}T12:00:00`);
 }
 
 export type DashboardDateStyle = "month" | "day-month" | "full";
@@ -114,17 +118,23 @@ export function formatChartTooltipDate(
   });
 }
 
+/** Short money figure (₦1.2M) in the firm's own currency; the backend sends the ISO code. */
 export function formatCompactCurrency(
   value: number,
-  options?: { maximumFractionDigits?: number },
+  options?: { maximumFractionDigits?: number; currency?: string | null },
 ) {
-  const { maximumFractionDigits = 0 } = options ?? {};
-  return new Intl.NumberFormat(DASHBOARD_LOCALE, {
-    currency: "USD",
-    maximumFractionDigits,
-    notation: "compact",
-    style: "currency",
-  }).format(value);
+  const { maximumFractionDigits = 0, currency } = options ?? {};
+  const code = currency || "NGN";
+  try {
+    return new Intl.NumberFormat(DASHBOARD_LOCALE, {
+      currency: code,
+      maximumFractionDigits,
+      notation: "compact",
+      style: "currency",
+    }).format(value);
+  } catch {
+    return `${code} ${value.toLocaleString(DASHBOARD_LOCALE)}`;
+  }
 }
 
 /** Full-precision USD (e.g. average order value). */
@@ -159,9 +169,9 @@ export function formatMoney(
   }
 }
 
-/** Formats a calendar date ("2026-12-05") without shifting it across time zones. */
+/** A date-only value or a date-time, as a date on the viewer's own calendar. */
 export function formatCalendarDate(isoDate: string | null | undefined) {
-  return isoDate ? formatDate(isoDate.slice(0, 10)) : "—";
+  return isoDate ? formatDate(isoDate) : "—";
 }
 
 export function formatCompactNumber(value: number) {
@@ -189,6 +199,13 @@ export function formatBytes(bytes: number): string {
   const sizes = ["Bytes", "KB", "MB", "GB", "TB"];
   const i = Math.floor(Math.log(bytes) / Math.log(k));
   return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + " " + sizes[i];
+}
+
+/** Today on the viewer's own calendar ("2026-12-09"); toISOString() would give the UTC day. */
+export function localToday(): string {
+  const d = new Date();
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
 export function toDateTimeLocal(iso: string | undefined): string {

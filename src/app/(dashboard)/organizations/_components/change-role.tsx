@@ -21,14 +21,8 @@ import {
 import { useUpdateUserRole } from "@/hooks/features/use-team";
 import { OrgRole } from "@/types/auth";
 import { TeamMember } from "@/types/user";
-
-const ROLES: { value: OrgRole; label: string }[] = [
-  { value: "ADMIN", label: "Admin" },
-  { value: "LAWYER", label: "Lawyer" },
-  { value: "PARALEGAL", label: "Paralegal" },
-  { value: "FINANCE", label: "Finance" },
-  { value: "CLIENT", label: "Client" },
-];
+import { useRoles } from "@/hooks/features/use-settings";
+import { normalizeApiError } from "@/lib/error";
 
 export function ChangeRoleDialog({
   member,
@@ -40,6 +34,10 @@ export function ChangeRoleDialog({
   onOpenChange: (open: boolean) => void;
 }>) {
   const changeRole = useUpdateUserRole();
+  // Only the roles this admin may give (a SUPER_ADMIN is given only by a super admin).
+  const { data: roles } = useRoles(open);
+  const options = (roles ?? []).filter((r) => r.assignable || r.role === member.role);
+  const chosen = roles?.find((r) => r.role === role);
   const [role, setRole] = useState<OrgRole>(member.role as OrgRole);
   const [error, setError] = useState<string | null>(null);
 
@@ -48,8 +46,8 @@ export function ChangeRoleDialog({
     try {
       await changeRole.mutateAsync({ id: member.id, role });
       onOpenChange(false);
-    } catch {
-      setError("Couldn't update the role. Try again.");
+    } catch (e) {
+      setError(normalizeApiError(e).message || "Couldn't update the role. Try again.");
     }
   };
 
@@ -76,13 +74,17 @@ export function ChangeRoleDialog({
             <SelectValue placeholder="Select a role" />
           </SelectTrigger>
           <SelectContent>
-            {ROLES.map((r) => (
-              <SelectItem key={r.value} value={r.value}>
+            {options.map((r) => (
+              <SelectItem key={r.role} value={r.role} disabled={!r.assignable}>
                 {r.label}
               </SelectItem>
             ))}
           </SelectContent>
         </Select>
+
+        {chosen ? (
+          <p className="text-xs text-muted-foreground">{chosen.description}</p>
+        ) : null}
 
         {error ? <p className="text-sm text-lc-stamp">{error}</p> : null}
 

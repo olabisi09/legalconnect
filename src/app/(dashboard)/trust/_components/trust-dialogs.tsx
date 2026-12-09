@@ -41,7 +41,7 @@ import {
   useTrustTransfer,
   useUpdateTrustAccount,
 } from "@/hooks/features/use-trust";
-import { formatMoney } from "@/lib/formatter";
+import { formatMoney, localToday } from "@/lib/formatter";
 import {
   TRUST_PAYMENT_METHOD_LABELS,
   TRUST_PAYMENT_METHODS,
@@ -53,7 +53,7 @@ import {
 
 type DialogProps = { open: boolean; onOpenChange: (open: boolean) => void };
 
-const today = () => new Date().toISOString().slice(0, 10);
+const today = localToday;
 const toAmount = (value: string) => {
   const n = Number(value);
   return value.trim() !== "" && Number.isFinite(n) && n > 0 ? n : null;

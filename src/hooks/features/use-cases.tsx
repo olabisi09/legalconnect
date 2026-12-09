@@ -1,4 +1,4 @@
-import { caseAPI } from "@/lib/api";
+import { caseAPI, directoryAPI, standingTeamAPI } from "@/lib/api";
 import { CaseParams } from "@/types/case";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 
@@ -52,16 +52,20 @@ export const useDeleteCase = () => {
   });
 };
 
-export const useChangeCaseStatus = () => {
+const useCaseMutation = <T,>(mutationFn: (vars: T) => Promise<unknown>) => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: caseAPI.changeStatus,
+    mutationFn,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [CASE_QUERY_KEY] });
       queryClient.invalidateQueries({ queryKey: [CASE_DETAILS_QUERY_KEY] });
     },
   });
 };
+
+export const useTransitionCase = () => useCaseMutation(caseAPI.transitionCase);
+export const useOverrideStage = () => useCaseMutation(caseAPI.overrideStage);
+export const useAddCaseNote = () => useCaseMutation(caseAPI.addNote);
 
 export const useApplyLegalHold = () => {
   const queryClient = useQueryClient();
@@ -95,3 +99,44 @@ export const useCreateDeadline = () => {
     },
   });
 };
+
+/** Errors stay in the team dialog rather than a toast. */
+const useTeamMutation = <T,>(mutationFn: (vars: T) => Promise<unknown>) => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn,
+    onError: () => {},
+    // A place on the team changes what the case's documents and messages show.
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [CASE_QUERY_KEY] });
+      queryClient.invalidateQueries({ queryKey: [CASE_DETAILS_QUERY_KEY] });
+      queryClient.invalidateQueries({ queryKey: ["documents"] });
+      queryClient.invalidateQueries({ queryKey: ["case-messages"] });
+    },
+  });
+};
+
+export const useAddCaseTeamMember = () => useTeamMutation(caseAPI.addTeamMember);
+export const useRemoveCaseTeamMember = () =>
+  useTeamMutation(caseAPI.removeTeamMember);
+export const useAssignStandingTeam = () =>
+  useTeamMutation(caseAPI.assignStandingTeam);
+
+/** Everyone in the firm (names for team members, and to pick from). */
+export const useFirmDirectory = (enabled = true) =>
+  useQuery({
+    queryKey: ["firm-directory"],
+    queryFn: () => directoryAPI.search({ size: 200 }),
+    enabled,
+    staleTime: 5 * 60_000,
+  });
+
+/** Standing teams; quietly empty for people who can't read them. */
+export const useStandingTeams = (enabled = true) =>
+  useQuery({
+    queryKey: ["standing-teams"],
+    queryFn: standingTeamAPI.list,
+    enabled,
+    retry: false,
+    staleTime: 5 * 60_000,
+  });

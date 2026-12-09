@@ -31,7 +31,7 @@ import {
   useUpdateExpense,
   useUpdateTime,
 } from "@/hooks/features/use-time";
-import { formatMoney } from "@/lib/formatter";
+import { formatMoney, localToday } from "@/lib/formatter";
 import {
   EXPENSE_CATEGORIES,
   EXPENSE_CATEGORY_LABELS,
@@ -42,7 +42,7 @@ import {
 
 type DialogProps = { open: boolean; onOpenChange: (open: boolean) => void };
 
-const today = () => new Date().toISOString().slice(0, 10);
+const today = localToday;
 const PRIMARY = "bg-primary text-primary-foreground hover:bg-lc-stamp-dark";
 const RECEIPT_TYPES = "application/pdf,image/*";
 const MAX_RECEIPT_BYTES = 10 * 1024 * 1024;

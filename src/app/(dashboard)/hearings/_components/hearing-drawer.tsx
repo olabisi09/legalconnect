@@ -1,5 +1,9 @@
 "use client";
 
+import Link from "next/link";
+import { useCaseDetails } from "@/hooks/features/use-cases";
+import { useCaseAccess } from "@/hooks/use-case-access";
+
 import { useState } from "react";
 import {
   RiCalendarEventLine,
@@ -42,6 +46,9 @@ import {
 import { HearingStatusBadge, HearingTypeLabel } from "./hearing-badges";
 import { CaseCell } from "./case-cell";
 import { HearingFormDialog } from "./hearing-form-dialog";
+import { ClientPortalCard } from "./client-settings-dialog";
+import { usePermission } from "@/hooks/use-permission";
+import { P } from "@/lib/permissions";
 import {
   formatDuration,
   formatDateString,
@@ -364,6 +371,13 @@ export function HearingDrawer({
   onOpenChange: (open: boolean) => void;
 }) {
   const { data: hearing, isLoading } = useHearingDetails(id ?? "");
+  const { has } = usePermission();
+  // Hearing changes need write access on the case itself, not just HEARING:WRITE.
+  const { data: caseDetail, isLoading: caseLoading } = useCaseDetails(
+    hearing?.caseId ?? "",
+  );
+  const access = useCaseAccess(caseDetail);
+  const canAct = has(P.HEARING_WRITE) && access.canWrite;
   const [action, setAction] = useState<
     "reschedule" | "cancel" | "held" | "outcome" | "edit" | null
   >(null);
@@ -396,56 +410,77 @@ export function HearingDrawer({
               </DrawerHeader>
 
               <div className="flex-1 overflow-y-auto px-6 py-5">
-                <div className="flex flex-wrap gap-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setAction("edit")}
-                  >
-                    <RiEditLine className="mr-1.5 h-4 w-4" />
-                    Edit details
-                  </Button>
-                  {isUpcoming ? (
-                    <>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => setAction("reschedule")}
-                      >
-                        <RiCalendarEventLine className="mr-1.5 h-4 w-4" />
-                        Reschedule
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="border-lc-ledger/40 text-lc-ledger hover:bg-lc-ledger/10"
-                        onClick={() => setAction("held")}
-                      >
-                        <RiCheckboxCircleLine className="h-4 w-4" />
-                        Mark held
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="border-lc-stamp/40 text-lc-stamp hover:bg-lc-stamp/10"
-                        onClick={() => setAction("cancel")}
-                      >
-                        <RiCloseCircleLine className="mr-1.5 h-4 w-4" />
-                        Cancel
-                      </Button>
-                    </>
-                  ) : null}
-                  {status === "HELD" ? (
+                {!canAct && !caseLoading && has(P.HEARING_WRITE) ? (
+                  <div className="mb-4 rounded-[3px] border border-amber-200 bg-amber-50 p-3 text-[13px] text-amber-900">
+                    {access.needsToJoin ? (
+                      <>
+                        You&apos;re not on this case&apos;s team. To change this
+                        hearing,{" "}
+                        <Link
+                          href={`/cases/${hearing.caseId}?tab=team`}
+                          className="font-medium underline"
+                        >
+                          add yourself to the team
+                        </Link>
+                        .
+                      </>
+                    ) : (
+                      "Changing this hearing needs full or read-write access on the case."
+                    )}
+                  </div>
+                ) : null}
+                {canAct ? (
+                  <div className="flex flex-wrap gap-2">
                     <Button
+                      variant="outline"
                       size="sm"
-                      className="bg-primary text-primary-foreground hover:bg-lc-stamp-dark"
-                      onClick={() => setAction("outcome")}
+                      onClick={() => setAction("edit")}
                     >
-                      <RiFilePaperLine className="mr-1.5 h-4 w-4" />
-                      Record outcome
+                      <RiEditLine className="mr-1.5 h-4 w-4" />
+                      Edit details
                     </Button>
-                  ) : null}
-                </div>
+                    {isUpcoming ? (
+                      <>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => setAction("reschedule")}
+                        >
+                          <RiCalendarEventLine className="mr-1.5 h-4 w-4" />
+                          Reschedule
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="border-lc-ledger/40 text-lc-ledger hover:bg-lc-ledger/10"
+                          onClick={() => setAction("held")}
+                        >
+                          <RiCheckboxCircleLine className="h-4 w-4" />
+                          Mark held
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="border-lc-stamp/40 text-lc-stamp hover:bg-lc-stamp/10"
+                          onClick={() => setAction("cancel")}
+                        >
+                          <RiCloseCircleLine className="mr-1.5 h-4 w-4" />
+                          Cancel
+                        </Button>
+                      </>
+                    ) : null}
+                    {status === "HELD" ? (
+                      <Button
+                        size="sm"
+                        className="bg-primary text-primary-foreground hover:bg-lc-stamp-dark"
+                        onClick={() => setAction("outcome")}
+                      >
+                        <RiFilePaperLine className="mr-1.5 h-4 w-4" />
+                        Record outcome
+                      </Button>
+                    ) : null}
+                  </div>
+                ) : null}
 
                 <div className="mt-6 rounded-[3px] border border-border p-4">
                   <p className="mb-1 font-plexmono text-[10px] uppercase tracking-wide text-muted-foreground">
@@ -481,6 +516,11 @@ export function HearingDrawer({
                     </p>
                   ) : null}
                 </div>
+
+                <ClientPortalCard
+                  hearing={hearing}
+                  canEdit={canAct && hearing.status !== "CANCELLED"}
+                />
 
                 {hearing.status === "RESCHEDULED" &&
                 hearing.previousScheduledDate ? (

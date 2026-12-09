@@ -10,6 +10,9 @@ export interface TeamMember {
   mfaEnabled: boolean;
   lastLoginAt: string;
   createdAt: string;
+  invitedAt?: string | null;
+  invitationExpiresAt?: string | null;
+  invitationStatus?: "NONE" | "PENDING" | "EXPIRED";
 }
 
 export type TeamMemberParams = {

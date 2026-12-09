@@ -9,6 +9,8 @@ import {
   RiLogoutBoxRLine,
   RiTeamLine,
   RiUserSettingsLine,
+  RiMailSendLine,
+  RiShieldKeyholeLine,
 } from "@remixicon/react";
 
 import {
@@ -51,9 +53,11 @@ import {
   useTeamMembers,
 } from "@/hooks/features/use-team";
 import { ChangeStatusDialog } from "./change-status";
+import { useResendInvitation, useResetMfa } from "@/hooks/features/use-settings";
+import { toast } from "sonner";
 
 type ConfirmAction = {
-  type: "deactivate" | "activate" | "force-logout";
+  type: "deactivate" | "activate" | "force-logout" | "reset-mfa";
   member: TeamMember;
 };
 
@@ -79,7 +83,21 @@ const confirmCopy: Record<
       `${m.firstName} ${m.lastName} will be signed out of every active session immediately.`,
     action: "Sign out everywhere",
   },
+  "reset-mfa": {
+    title: "Reset two-factor sign-in?",
+    body: (m) =>
+      `For when ${m.firstName} ${m.lastName} has lost their phone. Their two-factor is turned off and they set it up again at their next sign-in.`,
+    action: "Reset two-factor",
+  },
 };
+
+function lastSeen(value: string | null | undefined) {
+  if (!value) return "Never signed in";
+  const d = new Date(value);
+  return Number.isNaN(d.getTime())
+    ? "—"
+    : `Last sign-in ${d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}`;
+}
 
 function TeamSkeleton() {
   return (
@@ -106,6 +124,8 @@ export function TeamSection() {
   const deactivateUser = useDeactivateUser();
   const activateUser = useActivateUser();
   const forceLogoutUser = useForceLogoutUser();
+  const resendInvitation = useResendInvitation();
+  const resetMfa = useResetMfa();
 
   const [roleDialogMember, setRoleDialogMember] = useState<TeamMember | null>(
     null,
@@ -125,6 +145,9 @@ export function TeamSection() {
         await deactivateUser.mutateAsync(confirmAction.member.id);
       } else if (confirmAction.type === "activate") {
         await activateUser.mutateAsync(confirmAction.member.id);
+      } else if (confirmAction.type === "reset-mfa") {
+        await resetMfa.mutateAsync(confirmAction.member.id);
+        toast.success("Two-factor sign-in reset");
       } else {
         await forceLogoutUser.mutateAsync(confirmAction.member.id);
       }
@@ -138,12 +161,12 @@ export function TeamSection() {
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="font-plexmono text-[11px] font-semibold uppercase tracking-[0.14em] text-primary">
-            § Team
-          </p>
-          <h2 className="mt-1 font-newsreader text-xl font-medium text-foreground">
-            Staff on file
+          <h2 className="font-newsreader text-lg font-medium text-foreground">
+            Staff
           </h2>
+          <p className="mt-0.5 text-[13px] text-muted-foreground">
+            Invite people, change what they can do, or remove their access.
+          </p>
         </div>
         <InviteMemberDialog />
       </div>
@@ -191,6 +214,14 @@ export function TeamSection() {
                           </p>
                           <p className="text-[12.5px] text-muted-foreground">
                             {member.email}
+                          </p>
+                          <p className="text-[11.5px] text-muted-foreground">
+                            {member.invitationStatus === "PENDING"
+                              ? "Invitation sent, not accepted yet"
+                              : member.invitationStatus === "EXPIRED"
+                                ? "Invitation expired"
+                                : lastSeen(member.lastLoginAt)}
+                            {member.mfaEnabled ? " · two-factor on" : ""}
                           </p>
                         </div>
                       </div>
@@ -244,6 +275,26 @@ export function TeamSection() {
                               Deactivate
                             </DropdownMenuItem>
                           )}
+                          {member.invitationStatus === "PENDING" ||
+                          member.invitationStatus === "EXPIRED" ? (
+                            <DropdownMenuItem
+                              onClick={async () => {
+                                await resendInvitation.mutateAsync(member.id);
+                                toast.success(`Invitation sent again to ${member.email}`);
+                              }}
+                            >
+                              <RiMailSendLine className="mr-2 h-4 w-4" />
+                              Resend invitation
+                            </DropdownMenuItem>
+                          ) : null}
+                          {member.mfaEnabled ? (
+                            <DropdownMenuItem
+                              onClick={() => setConfirmAction({ type: "reset-mfa", member })}
+                            >
+                              <RiShieldKeyholeLine className="mr-2 h-4 w-4" />
+                              Reset two-factor
+                            </DropdownMenuItem>
+                          ) : null}
                           <DropdownMenuItem
                             onClick={() => setStatusDialogMember(member)}
                           >

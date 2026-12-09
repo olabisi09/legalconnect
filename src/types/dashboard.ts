@@ -1,4 +1,6 @@
 export interface ClientDashboardData {
+  /** ISO code of the firm's currency, e.g. NGN. */
+  currency?: string;
   totalCases: number;
   activeCases: number;
   totalDocuments: number;
@@ -36,6 +38,8 @@ interface UpcomingDeadline {
 }
 
 export interface DashboardData {
+  /** ISO code of the firm's currency, e.g. NGN. */
+  currency?: string;
   teamSize: number;
   seatLimit: number;
   pendingInvitations: number;

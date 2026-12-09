@@ -11,13 +11,35 @@ import {
   RegisterPayload,
   RegisterResponse,
 } from "@/types/auth";
-import {
-  LawyerProfileResponse,
-  UpdateLawyerProfileRequest,
-  UpdateUserProfileRequest,
-  UserProfileResponse,
-} from "../types/profile";
 import { AuditLog } from "@/types/admin";
+import type {
+  ApiKey,
+  ApiKeyWithSecret,
+  BackupCodes,
+  LawyerProfile,
+  LawyerProfilePayload,
+  MfaEnrollment,
+  MfaStatus,
+  MfaVerifyResult,
+  MyProfile,
+  PlatformRole,
+  PlatformSettings,
+  PlatformStaff,
+  ProfilePayload,
+  RoleInfo,
+  Session,
+  Subscription,
+} from "@/types/settings";
+import type { UserInfo } from "@/types/auth";
+import type {
+  BusinessInfoPayload,
+  KycDocumentType,
+  KycDocumentTypeInfo,
+  Merchant,
+  SettlementChange,
+  SettlementPayload,
+  TrustCollectionRequest,
+} from "@/types/merchant";
 import {
   Case,
   CaseDetail,
@@ -26,15 +48,29 @@ import {
   CaseLinkPayload,
   CaseParams,
   CasePayload,
-  CaseStatus,
+  CaseStage,
+  AddTeamMemberPayload,
 } from "@/types/case";
 import {
+  FirmProfilePayload,
+  FirmSecuritySettings,
   Organization,
   OrganizationDetail,
   OrganizationParams,
+  PasswordPolicy,
 } from "@/types/organization";
-import { Notification } from "@/types/notification";
+import {
+  Notification,
+  NotificationPreferences,
+  NotificationPreferencesPatch,
+  NotificationTypeInfo,
+} from "@/types/notification";
 import { Event, EventPayload } from "@/types/event";
+import type {
+  CaseMessage,
+  MessageVisibility,
+  SendCaseMessagePayload,
+} from "@/types/message";
 import {
   AcceptInvitationPayload,
   InvitePayload,
@@ -48,6 +84,8 @@ import {
   DocumentStatus,
   RegisterDocumentPayload,
   ShareDocumentPayload,
+  DocumentShare,
+  ClientReviewPayload,
   TransitionPayload,
   UploadFilePayload,
 } from "@/types/document";
@@ -56,7 +94,12 @@ import {
   getFileNameFromContentDispositionHeader,
 } from "./download";
 import { useAuthStore } from "@/store/auth-store";
-import { Hearing, HearingParams, HearingPayload } from "@/types/hearing";
+import {
+  Hearing,
+  HearingClientSettingsPayload,
+  HearingParams,
+  HearingPayload,
+} from "@/types/hearing";
 import { DashboardResponse } from "@/types/dashboard";
 import {
   Expense,
@@ -157,41 +200,10 @@ export const authAPI = {
       >("/auth/mfa/enroll", { type: "totp" })
       .then(unwrap),
 
+  /** backupCodes is filled only when the firm allows them, and only this once. */
   verifyMFA: async (payload: { code: string }) =>
-    await apiClient.post("/auth/mfa/verify", payload).then(unwrap),
-};
-
-export const profileAPI = {
-  getUserProfile: async (userId: string) =>
     await apiClient
-      .get<ApiResponse<UserProfileResponse>>(`/users/${userId}/profile`)
-      .then(unwrap),
-
-  updateUserProfile: async (
-    userId: string,
-    payload: UpdateUserProfileRequest,
-  ) =>
-    await apiClient
-      .put<
-        ApiResponse<UserProfileResponse>
-      >(`/users/${userId}/profile`, payload)
-      .then(unwrap),
-
-  getLawyerProfile: async (userId: string) =>
-    await apiClient
-      .get<
-        ApiResponse<LawyerProfileResponse>
-      >(`/users/${userId}/lawyer-profile`)
-      .then(unwrap),
-
-  upsertLawyerProfile: async (
-    userId: string,
-    payload: UpdateLawyerProfileRequest,
-  ) =>
-    await apiClient
-      .put<
-        ApiResponse<LawyerProfileResponse>
-      >(`/users/${userId}/lawyer-profile`, payload)
+      .post<ApiResponse<MfaVerifyResult>>("/auth/mfa/verify", payload)
       .then(unwrap),
 };
 
@@ -230,16 +242,42 @@ export const caseAPI = {
       .delete<ApiResponse<{ message: string }>>(`/cases/${caseId}`)
       .then(unwrap),
 
-  changeStatus: async ({
+  /** A move the case type allows (one of nextStages). */
+  transitionCase: async ({
     caseId,
     ...rest
   }: {
     caseId: string;
-    status: CaseStatus;
+    newStage: CaseStage;
+    reason?: string;
+  }) =>
+    await apiClient
+      .post<ApiResponse<CaseDetail>>(`/cases/${caseId}/transitions`, rest)
+      .then(unwrap),
+
+  /** Any stage, recorded as an override; needs a reason. */
+  overrideStage: async ({
+    caseId,
+    ...rest
+  }: {
+    caseId: string;
+    newStage: CaseStage;
     reason: string;
   }) =>
     await apiClient
-      .patch<ApiResponse<any>>(`/cases/${caseId}/status`, rest)
+      .post<ApiResponse<CaseDetail>>(`/cases/${caseId}/override-stage`, rest)
+      .then(unwrap),
+
+  addNote: async ({
+    caseId,
+    ...rest
+  }: {
+    caseId: string;
+    content: string;
+    isPrivate: boolean;
+  }) =>
+    await apiClient
+      .post<ApiResponse<unknown>>(`/cases/${caseId}/notes`, rest)
       .then(unwrap),
 
   applyLegalHold: async ({
@@ -272,6 +310,19 @@ export const caseAPI = {
       .post<
         ApiResponse<{ message: string }>
       >(`/cases/${caseId}/deadlines`, rest)
+      .then(unwrap),
+  /** Firm admins can do these on any case in the firm; others need to be on its team. */
+  addTeamMember: async ({ caseId, ...rest }: AddTeamMemberPayload) =>
+    await apiClient
+      .post<ApiResponse<CaseDetail>>(`/cases/${caseId}/team`, rest)
+      .then(unwrap),
+  removeTeamMember: async ({ caseId, userId }: { caseId: string; userId: string }) =>
+    await apiClient
+      .delete<ApiResponse<CaseDetail>>(`/cases/${caseId}/team/${userId}`)
+      .then(unwrap),
+  assignStandingTeam: async ({ caseId, teamId }: { caseId: string; teamId: string }) =>
+    await apiClient
+      .post<ApiResponse<CaseDetail>>(`/cases/${caseId}/team/assign-team/${teamId}`)
       .then(unwrap),
   getCaseLinks: async (params?: CaseLinkParams) =>
     await apiClient
@@ -355,6 +406,19 @@ export const documentAPI = {
     await apiClient
       .post<ApiResponse<any>>(`/documents/${id}/shares`, payload)
       .then(unwrap),
+  shares: async (docId: string) =>
+    await apiClient
+      .get<ApiResponse<DocumentShare[]>>(`/documents/${docId}/shares`)
+      .then(unwrap),
+  /** A client's upload: accept it, or turn it down with a reason the client sees. */
+  clientReview: async ({ id, ...payload }: ClientReviewPayload) =>
+    await apiClient
+      .post<ApiResponse<CaseDocument>>(`/documents/${id}/client-review`, payload)
+      .then(unwrap),
+  revokeShare: async ({ id, shareId }: { id: string; shareId: string }) =>
+    await apiClient
+      .delete<ApiResponse<unknown>>(`/documents/${id}/shares/${shareId}`)
+      .then(unwrap),
   transition: async ({ id, ...payload }: TransitionPayload) =>
     await apiClient
       .post<ApiResponse<any>>(`/documents/${id}/transitions`, payload)
@@ -399,6 +463,100 @@ export const orgAPI = {
     await apiClient
       .get<ApiResponse<OrganizationDetail>>(`/organizations/${orgId}`)
       .then(unwrap),
+  /** Needs ORGANIZATION:USER_INVITE. Empty strings clear optional fields. */
+  updateFirm: async ({ orgId, ...payload }: FirmProfilePayload & { orgId: string }) =>
+    await apiClient
+      .put<ApiResponse<OrganizationDetail>>(`/organizations/${orgId}`, payload)
+      .then(unwrap),
+  /** PNG or JPEG up to 2 MB. Shown on invoices, client emails and the portal. */
+  uploadLogo: async ({ orgId, file }: { orgId: string; file: File }) => {
+    const form = new FormData();
+    form.append("file", file);
+    return await apiClient
+      .post<ApiResponse<OrganizationDetail>>(`/organizations/${orgId}/logo`, form)
+      .then(unwrap);
+  },
+  removeLogo: async (orgId: string) =>
+    await apiClient
+      .delete<ApiResponse<OrganizationDetail>>(`/organizations/${orgId}/logo`)
+      .then(unwrap),
+  securitySettings: async (orgId: string) =>
+    await apiClient
+      .get<ApiResponse<FirmSecuritySettings>>(`/organizations/${orgId}/settings`)
+      .then(unwrap),
+  /** Any subset of the settings. */
+  updateSecuritySettings: async ({
+    orgId,
+    ...patch
+  }: Partial<FirmSecuritySettings> & { orgId: string }) =>
+    await apiClient
+      .patch<ApiResponse<FirmSecuritySettings>>(`/organizations/${orgId}/settings`, patch)
+      .then(unwrap),
+  passwordPolicy: async () =>
+    await apiClient.get<ApiResponse<PasswordPolicy>>("/admin/password-policy").then(unwrap),
+  updatePasswordPolicy: async (policy: PasswordPolicy) =>
+    await apiClient
+      .put<ApiResponse<PasswordPolicy>>("/admin/password-policy", policy)
+      .then(unwrap),
+};
+
+/** Everyone in the caller's firm, for any firm user (GET /users). */
+export interface DirectoryUser {
+  id: string;
+  email: string;
+  firstName: string | null;
+  lastName: string | null;
+  role: string | null;
+}
+
+export const directoryAPI = {
+  search: async (params?: { query?: string; page?: number; size?: number }) =>
+    await apiClient
+      .get<ApiResponse<PagedResponse<DirectoryUser>>>("/users", { params })
+      .then(unwrap),
+};
+
+/** Standing teams (TEAM:READ), to copy onto a case team. */
+export const standingTeamAPI = {
+  list: async () =>
+    await apiClient
+      .get<ApiResponse<PagedResponse<{ id: string; name: string; memberCount?: number }>>>(
+        "/teams",
+        { params: { page: 0, size: 100 } },
+      )
+      .then(unwrap),
+};
+
+export const messageAPI = {
+  /** Newest first. */
+  list: async ({
+    caseId,
+    ...params
+  }: {
+    caseId: string;
+    page?: number;
+    size?: number;
+    visibility?: MessageVisibility;
+  }) =>
+    await apiClient
+      .get<ApiResponse<PagedResponse<CaseMessage>>>(`/cases/${caseId}/messages`, {
+        params,
+      })
+      .then(unwrap),
+  send: async ({ caseId, ...payload }: SendCaseMessagePayload) =>
+    await apiClient
+      .post<ApiResponse<CaseMessage>>(`/cases/${caseId}/messages`, payload)
+      .then(unwrap),
+  edit: async ({ id, content }: { id: string; content: string }) =>
+    await apiClient
+      .put<ApiResponse<CaseMessage>>(`/messages/${id}`, { content })
+      .then(unwrap),
+  remove: async (id: string) => {
+    await apiClient.delete(`/messages/${id}`);
+  },
+  markRead: async (id: string) => {
+    await apiClient.post(`/messages/${id}/read`);
+  },
 };
 
 export const teamAPI = {
@@ -500,6 +658,18 @@ export const notificationAPI = {
         ApiResponse<{ message: string }>
       >(isClientRole() ? "/client/notifications/read-all" : "/notifications/read-all")
       .then(unwrap),
+  /** Staff only: which notifications exist and which of them can be turned off. */
+  types: async () =>
+    await apiClient.get<ApiResponse<NotificationTypeInfo[]>>("/notifications/types").then(unwrap),
+  preferences: async () =>
+    await apiClient
+      .get<ApiResponse<NotificationPreferences>>("/notifications/preferences")
+      .then(unwrap),
+  /** Sends only what changed; the backend keeps the rest. */
+  updatePreferences: async (patch: NotificationPreferencesPatch) =>
+    await apiClient
+      .patch<ApiResponse<NotificationPreferences>>("/notifications/preferences", patch)
+      .then(unwrap),
 };
 
 export const hearingAPI = {
@@ -540,6 +710,11 @@ export const hearingAPI = {
   cancel: async ({ id, ...payload }: { id: string; reason: string }) =>
     await apiClient
       .post<ApiResponse<Hearing>>(`/hearings/${id}/cancel`, payload)
+      .then(unwrap),
+  /** Whether clients see the hearing, get reminders, and when. */
+  updateClientSettings: async ({ id, ...payload }: HearingClientSettingsPayload & { id: string }) =>
+    await apiClient
+      .patch<ApiResponse<Hearing>>(`/hearings/${id}/client-settings`, payload)
       .then(unwrap),
   markAsHeld: async (id: string) =>
     await apiClient
@@ -1220,4 +1395,287 @@ export const expenseAPI = {
     await apiClient
       .delete<ApiResponse<Expense>>(`/expenses/${id}/receipt`)
       .then(unwrap),
+};
+
+/** The firm's own payment application. Changes are for the firm's super admin only. */
+export const merchantAPI = {
+  get: async (orgId: string) =>
+    await apiClient
+      .get<ApiResponse<Merchant | null>>(`/organizations/${orgId}/merchant`)
+      .then(unwrap),
+  documentTypes: async (orgId: string) =>
+    await apiClient
+      .get<ApiResponse<KycDocumentTypeInfo[]>>(
+        `/organizations/${orgId}/merchant/kyc/document-types`,
+      )
+      .then(unwrap),
+  saveBusinessInfo: async ({ orgId, ...payload }: BusinessInfoPayload & { orgId: string }) =>
+    await apiClient
+      .post<ApiResponse<Merchant>>(`/organizations/${orgId}/merchant/business-info`, payload)
+      .then(unwrap),
+  /** PDF, JPEG or PNG up to 10 MB, while the application is still being filled in. */
+  uploadDocument: async ({
+    orgId,
+    documentType,
+    file,
+  }: {
+    orgId: string;
+    documentType: KycDocumentType;
+    file: File;
+  }) => {
+    const form = new FormData();
+    form.append("documentType", documentType);
+    form.append("file", file);
+    return await apiClient
+      .post<ApiResponse<Merchant>>(`/organizations/${orgId}/merchant/kyc/documents`, form)
+      .then(unwrap);
+  },
+  removeDocument: async ({ orgId, id }: { orgId: string; id: string }) =>
+    await apiClient
+      .delete<ApiResponse<Merchant>>(`/organizations/${orgId}/merchant/kyc/documents/${id}`)
+      .then(unwrap),
+  downloadDocument: async ({ orgId, id }: { orgId: string; id: string }) =>
+    await apiClient
+      .get<Blob>(`/organizations/${orgId}/merchant/kyc/documents/${id}/file`, {
+        responseType: "blob",
+      })
+      .then(saveFileResponse, readBlobError),
+  /** Submits, or resubmits after a rejection. 400 KYC_DOCUMENTS_MISSING until every required file is in. */
+  submit: async (orgId: string) =>
+    await apiClient
+      .post<ApiResponse<Merchant>>(`/organizations/${orgId}/merchant/submit`)
+      .then(unwrap),
+  /** Before approval this applies at once; after, it becomes a change for the platform to approve. */
+  updateSettlement: async ({ orgId, ...payload }: SettlementPayload & { orgId: string }) =>
+    await apiClient
+      .put<ApiResponse<Merchant>>(`/organizations/${orgId}/merchant/settlement`, payload)
+      .then(unwrap),
+  cancelSettlementChange: async (orgId: string) =>
+    await apiClient
+      .delete<ApiResponse<Merchant>>(`/organizations/${orgId}/merchant/settlement-change`)
+      .then(unwrap),
+};
+
+/** LegalConnect's own review of firms' payment applications (platform staff only). */
+export const platformAPI = {
+  merchants: async (params: { status?: string; page?: number; size?: number }) =>
+    await apiClient
+      .get<ApiResponse<PagedResponse<Merchant>>>("/admin/platform/merchants", { params })
+      .then(unwrap),
+  merchant: async (orgId: string) =>
+    await apiClient
+      .get<ApiResponse<Merchant>>(`/admin/platform/organizations/${orgId}/merchant`)
+      .then(unwrap),
+  approve: async (orgId: string) =>
+    await apiClient
+      .post<ApiResponse<Merchant>>(`/admin/platform/organizations/${orgId}/merchant/approve`)
+      .then(unwrap),
+  reject: async ({ orgId, reason }: { orgId: string; reason: string }) =>
+    await apiClient
+      .post<ApiResponse<Merchant>>(`/admin/platform/organizations/${orgId}/merchant/reject`, {
+        reason,
+      })
+      .then(unwrap),
+  recordSettlementRef: async ({
+    orgId,
+    providerSettlementRef,
+  }: {
+    orgId: string;
+    providerSettlementRef: string;
+  }) =>
+    await apiClient
+      .put<ApiResponse<Merchant>>(
+        `/admin/platform/organizations/${orgId}/merchant/settlement-account`,
+        { providerSettlementRef },
+      )
+      .then(unwrap),
+  activateSandbox: async (orgId: string) =>
+    await apiClient
+      .post<ApiResponse<Merchant>>(
+        `/admin/platform/organizations/${orgId}/merchant/activate-sandbox`,
+      )
+      .then(unwrap),
+  promoteProduction: async (orgId: string) =>
+    await apiClient
+      .post<ApiResponse<Merchant>>(
+        `/admin/platform/organizations/${orgId}/merchant/promote-production`,
+      )
+      .then(unwrap),
+  downloadDocument: async ({ orgId, id }: { orgId: string; id: string }) =>
+    await apiClient
+      .get<Blob>(`/admin/platform/organizations/${orgId}/merchant/kyc/documents/${id}/file`, {
+        responseType: "blob",
+      })
+      .then(saveFileResponse, readBlobError),
+  settlementChanges: async (params: { status?: string; page?: number; size?: number }) =>
+    await apiClient
+      .get<ApiResponse<PagedResponse<SettlementChange>>>(
+        "/admin/platform/merchants/settlement-changes",
+        { params },
+      )
+      .then(unwrap),
+  /** Pass providerSettlementRef only if Credo issued a new service code for the new account. */
+  approveSettlementChange: async ({
+    orgId,
+    providerSettlementRef,
+  }: {
+    orgId: string;
+    providerSettlementRef?: string;
+  }) =>
+    await apiClient
+      .post<ApiResponse<Merchant>>(
+        `/admin/platform/organizations/${orgId}/merchant/settlement-change/approve`,
+        providerSettlementRef ? { providerSettlementRef } : {},
+      )
+      .then(unwrap),
+  rejectSettlementChange: async ({ orgId, reason }: { orgId: string; reason: string }) =>
+    await apiClient
+      .post<ApiResponse<Merchant>>(
+        `/admin/platform/organizations/${orgId}/merchant/settlement-change/reject`,
+        { reason },
+      )
+      .then(unwrap),
+  trustCollectionRequests: async () =>
+    await apiClient
+      .get<ApiResponse<TrustCollectionRequest[]>>("/admin/platform/trust-collection-requests")
+      .then(unwrap),
+  activateTrustCollection: async ({ id, serviceCode }: { id: string; serviceCode: string }) =>
+    await apiClient
+      .put<ApiResponse<TrustCollectionRequest>>(
+        `/admin/platform/trust-accounts/${id}/online-collection`,
+        { serviceCode },
+      )
+      .then(unwrap),
+};
+
+/** The signed-in person's own account: profile, password, two-factor and sessions. */
+export const accountAPI = {
+  me: async () => await apiClient.get<ApiResponse<UserInfo>>("/auth/me").then(unwrap),
+  profile: async (userId: string) =>
+    await apiClient.get<ApiResponse<MyProfile>>(`/users/${userId}/profile`).then(unwrap),
+  updateProfile: async ({ userId, ...payload }: ProfilePayload & { userId: string }) =>
+    await apiClient
+      .put<ApiResponse<MyProfile>>(`/users/${userId}/profile`, payload)
+      .then(unwrap),
+  /** JPEG or PNG, up to 5 MB. */
+  uploadPhoto: async ({ userId, file }: { userId: string; file: File }) => {
+    const form = new FormData();
+    form.append("file", file);
+    return await apiClient
+      .post<ApiResponse<MyProfile>>(`/users/${userId}/profile/photo`, form)
+      .then(unwrap);
+  },
+  removePhoto: async (userId: string) =>
+    await apiClient
+      .delete<ApiResponse<MyProfile>>(`/users/${userId}/profile/photo`)
+      .then(unwrap),
+  lawyerProfile: async (userId: string) =>
+    await apiClient
+      .get<ApiResponse<LawyerProfile>>(`/users/${userId}/lawyer-profile`)
+      .then(unwrap),
+  saveLawyerProfile: async ({ userId, ...payload }: LawyerProfilePayload & { userId: string }) =>
+    await apiClient
+      .put<ApiResponse<LawyerProfile>>(`/users/${userId}/lawyer-profile`, payload)
+      .then(unwrap),
+  /** Signs out the person's other sessions; this one stays. */
+  changePassword: async (payload: { currentPassword: string; newPassword: string }) =>
+    await apiClient.post<ApiResponse<unknown>>("/auth/password/change", payload).then(unwrap),
+  mfaStatus: async () =>
+    await apiClient.get<ApiResponse<MfaStatus>>("/auth/mfa/status").then(unwrap),
+  mfaEnroll: async () =>
+    await apiClient
+      .post<ApiResponse<MfaEnrollment>>("/auth/mfa/enroll", { type: "totp" })
+      .then(unwrap),
+  mfaVerify: async (code: string) =>
+    await apiClient
+      .post<ApiResponse<MfaVerifyResult>>("/auth/mfa/verify", { code })
+      .then(unwrap),
+  mfaDisable: async (payload: { currentPassword: string; code: string }) =>
+    await apiClient.post<ApiResponse<unknown>>("/auth/mfa/disable", payload).then(unwrap),
+  regenerateBackupCodes: async (code: string) =>
+    await apiClient
+      .post<ApiResponse<BackupCodes>>("/auth/mfa/backup-codes/regenerate", { code })
+      .then(unwrap),
+  sessions: async () =>
+    await apiClient.get<ApiResponse<Session[]>>("/auth/sessions").then(unwrap),
+  signOutSession: async (id: string) =>
+    await apiClient.delete<ApiResponse<unknown>>(`/auth/sessions/${id}`).then(unwrap),
+  requestEmailChange: async (payload: { newEmail: string; currentPassword: string }) =>
+    await apiClient.post<ApiResponse<unknown>>("/users/me/email-change", payload).then(unwrap),
+  cancelEmailChange: async () =>
+    await apiClient.delete<ApiResponse<unknown>>("/users/me/email-change").then(unwrap),
+  /** From the link in the new inbox; works signed out. */
+  confirmEmailChange: async (token: string) =>
+    await apiClient.post<ApiResponse<unknown>>("/auth/email-change/confirm", { token }).then(unwrap),
+  signOutOthers: async () =>
+    await apiClient
+      .post<ApiResponse<{ signedOut: number }>>("/auth/sessions/revoke-others")
+      .then(unwrap),
+};
+
+/** Firm-level settings for admins: roles, seats and API keys. */
+export const firmSettingsAPI = {
+  roles: async () => await apiClient.get<ApiResponse<RoleInfo[]>>("/admin/roles").then(unwrap),
+  resendInvitation: async (id: string) =>
+    await apiClient
+      .post<ApiResponse<unknown>>(`/admin/users/${id}/resend-invitation`)
+      .then(unwrap),
+  resetMfa: async (id: string) =>
+    await apiClient.post<ApiResponse<unknown>>(`/admin/users/${id}/mfa/reset`).then(unwrap),
+  subscription: async (orgId: string) =>
+    await apiClient
+      .get<ApiResponse<Subscription>>(`/organizations/${orgId}/subscription`)
+      .then(unwrap),
+  apiKeys: async (orgId: string) =>
+    await apiClient.get<ApiResponse<ApiKey[]>>(`/organizations/${orgId}/api-keys`).then(unwrap),
+  generateApiKey: async ({
+    orgId,
+    ...payload
+  }: {
+    orgId: string;
+    environment: string;
+    expirationDays?: number;
+  }) =>
+    await apiClient
+      .post<ApiResponse<ApiKeyWithSecret>>(`/organizations/${orgId}/api-keys/generate`, payload)
+      .then(unwrap),
+  rotateApiKey: async ({ orgId, id, reason }: { orgId: string; id: string; reason?: string }) =>
+    await apiClient
+      .post<ApiResponse<ApiKeyWithSecret>>(`/organizations/${orgId}/api-keys/${id}/rotate`, {
+        reason,
+      })
+      .then(unwrap),
+  /** The reason is required and goes into the audit log. */
+  revokeApiKey: async ({ orgId, id, reason }: { orgId: string; id: string; reason: string }) =>
+    await apiClient
+      .post<ApiResponse<unknown>>(`/organizations/${orgId}/api-keys/${id}/revoke`, { reason })
+      .then(unwrap),
+};
+
+/** LegalConnect's own staff and platform-wide defaults. */
+export const platformAdminAPI = {
+  settings: async () =>
+    await apiClient.get<ApiResponse<PlatformSettings>>("/admin/platform/settings").then(unwrap),
+  /** Platform admins only; any subset. Attempts 3–50, minutes 1–1440. */
+  updateSettings: async (patch: Partial<PlatformSettings>) =>
+    await apiClient
+      .put<ApiResponse<PlatformSettings>>("/admin/platform/settings", patch)
+      .then(unwrap),
+  staff: async () =>
+    await apiClient.get<ApiResponse<PlatformStaff[]>>("/admin/platform/staff").then(unwrap),
+  inviteStaff: async (payload: {
+    email: string;
+    firstName: string;
+    lastName: string;
+    platformRole: PlatformRole;
+  }) =>
+    await apiClient
+      .post<ApiResponse<PlatformStaff>>("/admin/platform/staff/invite", payload)
+      .then(unwrap),
+  changeRole: async ({ userId, platformRole }: { userId: string; platformRole: PlatformRole }) =>
+    await apiClient
+      .patch<ApiResponse<PlatformStaff>>(`/admin/platform/staff/${userId}/role`, { platformRole })
+      .then(unwrap),
+  removeStaff: async (userId: string) =>
+    await apiClient.delete<ApiResponse<unknown>>(`/admin/platform/staff/${userId}`).then(unwrap),
 };

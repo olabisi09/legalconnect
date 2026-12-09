@@ -5,6 +5,10 @@ export interface NormalizedApiError {
   traceId: string | null;
   path: string | null;
   fieldErrors: Record<string, string>;
+  /** The backend's specific code, e.g. INVALID_CURRENT_PASSWORD; null when it sent none. */
+  errorCode: string | null;
+  /** Extra detail the backend sent with the error (e.g. failedRules, messages). */
+  data: Record<string, unknown> | null;
 }
 
 export function normalizeApiError(error: unknown): NormalizedApiError {
@@ -15,6 +19,8 @@ export function normalizeApiError(error: unknown): NormalizedApiError {
     traceId: null,
     path: null,
     fieldErrors: {},
+    errorCode: null,
+    data: null,
   };
 
   if (!error || typeof error !== "object") return fallback;
@@ -48,7 +54,13 @@ export function normalizeApiError(error: unknown): NormalizedApiError {
       }
     }
 
-    return { status, code, message, traceId, path, fieldErrors };
+    const errorCode = typeof data?.errorCode === "string" ? data.errorCode : null;
+    const extra =
+      data?.data && typeof data.data === "object"
+        ? (data.data as Record<string, unknown>)
+        : null;
+
+    return { status, code, message, traceId, path, fieldErrors, errorCode, data: extra };
   }
 
   return {
