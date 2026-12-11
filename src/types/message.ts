@@ -19,6 +19,17 @@ export interface CaseMessage {
   senderType: MessageSenderType;
   /** For a firm message the clients see: when a client first read it. */
   clientReadAt: string | null;
+  /** Whether the signed-in person has read it. */
+  readByMe?: boolean;
+  /** Who has read it, oldest first (lists only; empty on a send or edit response). */
+  readBy?: MessageReader[];
+}
+
+export interface MessageReader {
+  userId: string;
+  readerType: "STAFF" | "CLIENT";
+  name: string | null;
+  readAt: string;
 }
 
 export interface SendCaseMessagePayload {

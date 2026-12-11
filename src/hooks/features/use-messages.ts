@@ -47,7 +47,7 @@ export const useDeleteCaseMessage = () => useMessageMutation(messageAPI.remove);
 export const useMarkCaseMessageRead = () => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: messageAPI.markRead,
+    mutationFn: messageAPI.markReadUpTo,
     onError: () => {},
     onSuccess: () =>
       queryClient.invalidateQueries({ queryKey: ["case-messages"] }),

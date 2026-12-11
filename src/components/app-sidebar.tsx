@@ -15,6 +15,7 @@ import {
   RiHomeLine,
   RiTimeLine,
   RiBankCardLine,
+  RiTaskLine,
 } from "@remixicon/react";
 
 import {
@@ -56,6 +57,7 @@ const practiceNav = [
   { title: "Dashboard", href: "/dashboard", icon: RiHomeLine },
   { title: "Case Management", href: "/cases", icon: RiFolderLine },
   { title: "Events", href: "/events", icon: RiCalendarLine },
+  { title: "Tasks", href: "/tasks", icon: RiTaskLine },
   // {
   //   title: "Conflict Check",
   //   href: "/conflicts",

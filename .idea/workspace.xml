@@ -4,30 +4,19 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="25e4923a-d83a-441c-93bf-23b3e3a10041" name="Changes" comment="">
-      <change afterPath="$PROJECT_DIR$/src/app/(dashboard)/cases/_components/case-messages.tsx" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/app/(dashboard)/cases/_components/case-team.tsx" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/hooks/features/use-messages.ts" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/hooks/use-case-access.ts" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/types/message.ts" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/app/(dashboard)/billing/_components/billing-columns.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/app/(dashboard)/billing/_components/billing-columns.tsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/app/(dashboard)/billing/_components/invoice-dialogs.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/app/(dashboard)/billing/_components/invoice-dialogs.tsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/app/(dashboard)/cases/[id]/page.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/app/(dashboard)/cases/[id]/page.tsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/app/(dashboard)/cases/_components/client-sharing.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/app/(dashboard)/cases/_components/client-sharing.tsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/app/(dashboard)/cases/_components/document-details.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/app/(dashboard)/cases/_components/document-details.tsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/app/(dashboard)/cases/case-utils.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/app/(dashboard)/cases/case-utils.tsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/app/(dashboard)/dashboard/_components/notifications.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/app/(dashboard)/dashboard/_components/notifications.tsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/app/(dashboard)/dashboard/_components/upcoming-deadlines.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/app/(dashboard)/dashboard/_components/upcoming-deadlines.tsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/app/(dashboard)/hearings/_components/hearing-drawer.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/app/(dashboard)/hearings/_components/hearing-drawer.tsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/app/(dashboard)/time/_components/time-dialogs.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/app/(dashboard)/time/_components/time-dialogs.tsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/app/(dashboard)/trust/_components/trust-dialogs.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/app/(dashboard)/trust/_components/trust-dialogs.tsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/hooks/features/use-cases.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/hooks/features/use-cases.tsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/hooks/features/use-documents.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/hooks/features/use-documents.ts" afterDir="false" />
+    <list default="true" id="25e4923a-d83a-441c-93bf-23b3e3a10041" name="Changes" comment="Case messages, client upload review, case team management, UTC times&#10;&#10;- Case Messages tab: internal or to-the-client messages, attachments&#10;  the client can open, seen-by-client, edit/delete internal ones.&#10;- Documents: client uploads with Accept / Turn down, a Client column.&#10;- Team tab: names, add/remove members, copy a standing team; firm&#10;  admins not on the team get an &quot;Add yourself to the team&quot; prompt.&#10;- Hearing actions need write access on the case.&#10;- Notices link to the case's messages or the uploaded document.&#10;- Date-times read as UTC instants; &quot;today&quot; is the local day.">
+      <change afterPath="$PROJECT_DIR$/src/app/(dashboard)/tasks/_components/task-drawer.tsx" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/app/(dashboard)/tasks/_components/task-form-dialog.tsx" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/app/(dashboard)/tasks/_components/task-parts.tsx" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/app/(dashboard)/tasks/page.tsx" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/hooks/features/use-tasks.ts" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/types/task.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/app/(dashboard)/cases/_components/case-messages.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/app/(dashboard)/cases/_components/case-messages.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/components/app-sidebar.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/components/app-sidebar.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/components/site-header.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/components/site-header.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/hooks/features/use-messages.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/hooks/features/use-messages.ts" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/lib/api.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/lib/api.ts" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/lib/formatter.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/lib/formatter.ts" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/types/case.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/types/case.ts" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/types/document.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/types/document.ts" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/types/notification.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/types/notification.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/types/message.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/types/message.ts" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -96,23 +85,23 @@
   </component>
   <component name="NextEditCompletionFeaturesState">
     <decayedCancelled>
-      <entry key="MS100" value="1.0" />
-      <entry key="MS500" value="1.0000001159475802" />
-      <entry key="S2" value="1.0438004264154797" />
-      <entry key="S5" value="2.2777231899690653" />
-      <entry key="S10" value="5.301251437629918" />
-      <entry key="S30" value="11.398237937335134" />
-      <entry key="S60" value="17.498270613078763" />
-      <entry key="M2" value="26.955058560072057" />
-      <entry key="M5" value="38.90348288580187" />
-      <entry key="M10" value="44.784325696977994" />
-      <entry key="M15" value="47.069119277822196" />
-      <entry key="M30" value="50.56064535707665" />
-      <entry key="H1" value="58.05506634811054" />
-      <entry key="H2" value="77.32911022989153" />
-      <entry key="H4" value="120.62508849161206" />
-      <entry key="D1" value="400.1159726382583" />
-      <entry key="W1" value="867.5824356377839" />
+      <entry key="MS100" value="1.0001260538214485" />
+      <entry key="MS500" value="1.3382046018870528" />
+      <entry key="S2" value="4.369490431954532" />
+      <entry key="S5" value="8.047025325463672" />
+      <entry key="S10" value="13.33182206661975" />
+      <entry key="S30" value="30.284455084408577" />
+      <entry key="S60" value="42.697232425116326" />
+      <entry key="M2" value="52.16061311581739" />
+      <entry key="M5" value="59.3804737678034" />
+      <entry key="M10" value="62.1029991451394" />
+      <entry key="M15" value="63.06877468055347" />
+      <entry key="M30" value="64.4241529676992" />
+      <entry key="H1" value="66.316546921506" />
+      <entry key="H2" value="68.5596419025214" />
+      <entry key="H4" value="70.70254728356022" />
+      <entry key="D1" value="224.36883054949237" />
+      <entry key="W1" value="842.2315218116008" />
     </decayedCancelled>
     <decayedSelected>
       <entry key="MS100" value="0.0" />
@@ -121,36 +110,36 @@
       <entry key="S5" value="0.0" />
       <entry key="S10" value="0.0" />
       <entry key="S30" value="0.0" />
-      <entry key="S60" value="3.57846E-318" />
-      <entry key="M2" value="1.8916787237558085E-159" />
-      <entry key="M5" value="3.24144719948405E-64" />
-      <entry key="M10" value="1.8004019549767358E-32" />
-      <entry key="M15" value="6.869307914127824E-22" />
-      <entry key="M30" value="2.6209364574761893E-11" />
-      <entry key="H1" value="5.119508235637665E-6" />
-      <entry key="H2" value="0.002262633031839073" />
-      <entry key="H4" value="0.04756764242124231" />
-      <entry key="D1" value="0.6910291017567654" />
-      <entry key="W1" value="1.6379602955735268" />
+      <entry key="S60" value="0.0" />
+      <entry key="M2" value="0.0" />
+      <entry key="M5" value="2.146219380279106E-192" />
+      <entry key="M10" value="1.4649980820052668E-96" />
+      <entry key="M15" value="1.2899059243293683E-64" />
+      <entry key="M30" value="1.135740253900235E-32" />
+      <entry key="H1" value="1.0657111493740852E-16" />
+      <entry key="H2" value="1.0323328676399137E-8" />
+      <entry key="H4" value="1.0160485093081366E-4" />
+      <entry key="D1" value="0.2479876996793875" />
+      <entry key="W1" value="1.4148893735244072" />
     </decayedSelected>
     <decayedShown>
-      <entry key="MS100" value="0.637280313659631" />
-      <entry key="MS500" value="0.9138315647368596" />
-      <entry key="S2" value="1.0213414372631244" />
-      <entry key="S5" value="2.2663414512974085" />
-      <entry key="S10" value="5.292598214743563" />
-      <entry key="S30" value="11.393132421931629" />
-      <entry key="S60" value="17.49390466837367" />
-      <entry key="M2" value="26.95120116146201" />
-      <entry key="M5" value="38.90104755140224" />
-      <entry key="M10" value="44.78288440445653" />
-      <entry key="M15" value="47.068100175613246" />
-      <entry key="M30" value="50.56008982910527" />
-      <entry key="H1" value="58.054737840417275" />
-      <entry key="H2" value="77.33113795175937" />
-      <entry key="H4" value="120.672467576825" />
-      <entry key="D1" value="400.80689203546467" />
-      <entry key="W1" value="869.2203645168149" />
+      <entry key="MS100" value="0.9727735867404671" />
+      <entry key="MS500" value="1.3292326357189668" />
+      <entry key="S2" value="4.358431241125013" />
+      <entry key="S5" value="8.038199605946534" />
+      <entry key="S10" value="13.324634036190641" />
+      <entry key="S30" value="30.279179260480873" />
+      <entry key="S60" value="42.693533638487814" />
+      <entry key="M2" value="52.15835787451068" />
+      <entry key="M5" value="59.37944757559433" />
+      <entry key="M10" value="62.10246260955275" />
+      <entry key="M15" value="63.06841121038612" />
+      <entry key="M30" value="64.42396501209355" />
+      <entry key="H1" value="66.3164460323311" />
+      <entry key="H2" value="68.55958687077234" />
+      <entry key="H4" value="70.70261883190781" />
+      <entry key="D1" value="224.61676824208888" />
+      <entry key="W1" value="843.6463814458348" />
     </decayedShown>
   </component>
   <component name="ProjectColorInfo"><![CDATA[{
@@ -232,5 +221,9 @@
         </entry>
       </map>
     </option>
+  </component>
+  <component name="VcsManagerConfiguration">
+    <MESSAGE value="Case messages, client upload review, case team management, UTC times&#10;&#10;- Case Messages tab: internal or to-the-client messages, attachments&#10;  the client can open, seen-by-client, edit/delete internal ones.&#10;- Documents: client uploads with Accept / Turn down, a Client column.&#10;- Team tab: names, add/remove members, copy a standing team; firm&#10;  admins not on the team get an &quot;Add yourself to the team&quot; prompt.&#10;- Hearing actions need write access on the case.&#10;- Notices link to the case's messages or the uploaded document.&#10;- Date-times read as UTC instants; &quot;today&quot; is the local day." />
+    <option name="LAST_COMMIT_MESSAGE" value="Case messages, client upload review, case team management, UTC times&#10;&#10;- Case Messages tab: internal or to-the-client messages, attachments&#10;  the client can open, seen-by-client, edit/delete internal ones.&#10;- Documents: client uploads with Accept / Turn down, a Client column.&#10;- Team tab: names, add/remove members, copy a standing team; firm&#10;  admins not on the team get an &quot;Add yourself to the team&quot; prompt.&#10;- Hearing actions need write access on the case.&#10;- Notices link to the case's messages or the uploaded document.&#10;- Date-times read as UTC instants; &quot;today&quot; is the local day." />
   </component>
 </project>

@@ -67,6 +67,13 @@ import {
 } from "@/types/notification";
 import { Event, EventPayload } from "@/types/event";
 import type {
+  CreateTaskPayload,
+  Task,
+  TaskStatus,
+  TaskView,
+  UpdateTaskPayload,
+} from "@/types/task";
+import type {
   CaseMessage,
   MessageVisibility,
   SendCaseMessagePayload,
@@ -527,6 +534,40 @@ export const standingTeamAPI = {
       .then(unwrap),
 };
 
+export const taskAPI = {
+  /** Top-level tasks only; sub-tasks are listed under their parent. */
+  list: async ({ view, page = 0, size = 20 }: { view: TaskView; page?: number; size?: number }) =>
+    await apiClient
+      .get<ApiResponse<PagedResponse<Task>>>(`/tasks/${view}`, {
+        params: { page, size, topLevel: true },
+      })
+      .then(unwrap),
+  get: async (id: string) =>
+    await apiClient.get<ApiResponse<Task>>(`/tasks/${id}`).then(unwrap),
+  /** In order, as one page. */
+  subtasks: async (parentTaskId: string) =>
+    await apiClient
+      .get<ApiResponse<PagedResponse<Task>>>("/tasks", { params: { parentTaskId } })
+      .then(unwrap),
+  create: async (payload: CreateTaskPayload) =>
+    await apiClient.post<ApiResponse<Task>>("/tasks", payload).then(unwrap),
+  update: async ({ id, ...payload }: UpdateTaskPayload) =>
+    await apiClient.put<ApiResponse<Task>>(`/tasks/${id}`, payload).then(unwrap),
+  /** 409 OPEN_SUBTASKS for a parent with open sub-tasks; confirm completes them too. */
+  setStatus: async ({ id, status, confirm }: { id: string; status: TaskStatus; confirm?: boolean }) =>
+    await apiClient
+      .put<ApiResponse<Task>>(`/tasks/${id}/status`, { status, confirm: !!confirm })
+      .then(unwrap),
+  assign: async ({ id, assigneeId }: { id: string; assigneeId: string | null }) =>
+    await apiClient
+      .put<ApiResponse<Task>>(`/tasks/${id}/assign`, { assigneeId })
+      .then(unwrap),
+  /** 409 HAS_SUBTASKS while it has sub-tasks. */
+  remove: async (id: string) => {
+    await apiClient.delete(`/tasks/${id}`);
+  },
+};
+
 export const messageAPI = {
   /** Newest first. */
   list: async ({
@@ -554,9 +595,13 @@ export const messageAPI = {
   remove: async (id: string) => {
     await apiClient.delete(`/messages/${id}`);
   },
-  markRead: async (id: string) => {
-    await apiClient.post(`/messages/${id}/read`);
-  },
+  /** Marks everything up to that message read, for the signed-in person only. */
+  markReadUpTo: async ({ caseId, upToMessageId }: { caseId: string; upToMessageId: string }) =>
+    await apiClient
+      .post<ApiResponse<{ marked: number }>>(`/cases/${caseId}/messages/read`, {
+        upToMessageId,
+      })
+      .then(unwrap),
 };
 
 export const teamAPI = {

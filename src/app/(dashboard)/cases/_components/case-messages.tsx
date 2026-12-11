@@ -89,19 +89,20 @@ export function CaseMessages({
     [query.data],
   );
 
-  // A client's message counts as read by the firm once someone on the case sees it.
-  const marked = useRef(new Set<string>());
+  // Reads are per person: once shown, mark everything up to the newest message read for me.
+  const markedUpTo = useRef<string | null>(null);
+  const newest = messages.at(-1);
+  const hasUnread = messages.some(
+    (m) => m.readByMe === false && !(m.senderType === "STAFF" && m.senderId === myId),
+  );
   useEffect(() => {
-    for (const m of messages) {
-      if (m.senderType === "CLIENT" && !m.isRead && !marked.current.has(m.id)) {
-        marked.current.add(m.id);
-        markRead.mutate(m.id);
-      }
-    }
-  }, [messages, markRead]);
+    if (!newest || !hasUnread || markedUpTo.current === newest.id) return;
+    markedUpTo.current = newest.id;
+    markRead.mutate({ caseId, upToMessageId: newest.id });
+  }, [newest, hasUnread, caseId, markRead]);
 
   const bottom = useRef<HTMLDivElement>(null);
-  const newestId = messages.at(-1)?.id;
+  const newestId = newest?.id;
   useEffect(() => {
     bottom.current?.scrollIntoView({ block: "nearest" });
   }, [newestId]);
@@ -178,6 +179,7 @@ export function CaseMessages({
               }
               docName={docName}
               onOpenDocument={onOpenDocument}
+              myId={myId}
             />
           ))
         )}
@@ -201,12 +203,14 @@ function MessageRow({
   sender,
   docName,
   onOpenDocument,
+  myId,
 }: {
   message: CaseMessage;
   mine: boolean;
   sender: string;
   docName: (id: string) => string;
   onOpenDocument: (id: string) => void;
+  myId: string | undefined;
 }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(m.content);
@@ -316,16 +320,7 @@ function MessageRow({
           </div>
         ) : null}
 
-        {toClient ? (
-          <p className="mt-1.5 inline-flex items-center gap-1 text-[11px] text-muted-foreground">
-            <RiCheckDoubleLine
-              className={cn("size-3.5", m.clientReadAt && "text-blue-700")}
-            />
-            {m.clientReadAt
-              ? `Seen by the client ${formatDateTimeString(m.clientReadAt)}`
-              : "Not seen by the client yet"}
-          </p>
-        ) : null}
+        <SeenBy message={m} myId={myId} toClient={toClient} />
 
         {changeable && !editing ? (
           <div className="mt-1.5 flex justify-end gap-1">
@@ -572,6 +567,41 @@ function Composer({
           {toClient ? "Send to the client" : "Send"}
         </AppButton>
       </div>
+    </div>
+  );
+}
+
+/** Who has read a message: colleagues by name, and for a message to the client, the client. */
+function SeenBy({
+  message: m,
+  myId,
+  toClient,
+}: {
+  message: CaseMessage;
+  myId: string | undefined;
+  toClient: boolean;
+}) {
+  const readers = (m.readBy ?? []).filter(
+    (r) => r.userId !== myId && r.userId !== m.senderId,
+  );
+  const staff = readers.filter((r) => r.readerType === "STAFF").map((r) => r.name ?? "Someone");
+  const clients = readers.filter((r) => r.readerType === "CLIENT");
+  const clientSeenAt = clients[0]?.readAt ?? m.clientReadAt;
+  if (!toClient && staff.length === 0) return null;
+
+  const names =
+    staff.length > 3 ? `${staff.slice(0, 3).join(", ")} and ${staff.length - 3} more` : staff.join(", ");
+  return (
+    <div className="mt-1.5 space-y-0.5 text-[11px] text-muted-foreground">
+      {toClient ? (
+        <p className="inline-flex items-center gap-1">
+          <RiCheckDoubleLine className={cn("size-3.5", clientSeenAt && "text-blue-700")} />
+          {clientSeenAt
+            ? `Seen by ${clients.length > 1 ? `${clients.length} clients` : (clients[0]?.name ?? "the client")} ${formatDateTimeString(clientSeenAt)}`
+            : "Not seen by the client yet"}
+        </p>
+      ) : null}
+      {staff.length ? <p>Seen by {names}</p> : null}
     </div>
   );
 }
