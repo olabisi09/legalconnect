@@ -67,6 +67,19 @@ import {
 } from "@/types/notification";
 import { Event, EventPayload } from "@/types/event";
 import type {
+  ClientListParams,
+  ClientRole,
+  InviteClientPayload,
+  PortalClient,
+} from "@/types/client";
+import type {
+  AppealPayload,
+  LookupItem,
+  Proceeding,
+  ProceedingPayload,
+} from "@/types/proceeding";
+import type { ConflictCheck, ConflictCheckPayload, ConflictStatus } from "@/types/conflict";
+import type {
   CreateTaskPayload,
   Task,
   TaskStatus,
@@ -237,10 +250,23 @@ export const caseAPI = {
       .get<ApiResponse<PagedResponse<Case>>>("/cases", { params })
       .then(unwrap),
 
+  /** The backend names the flag isPrimaryClient; the app reads primaryClient. */
   getCaseDetails: async (caseId: string) =>
     await apiClient
       .get<ApiResponse<CaseDetail>>(`/cases/${caseId}`)
-      .then(unwrap),
+      .then(unwrap)
+      .then((c) =>
+        c
+          ? {
+              ...c,
+              parties: (c.parties ?? []).map((p) => ({
+                ...p,
+                primaryClient:
+                  p.primaryClient ?? (p as { isPrimaryClient?: boolean }).isPrimaryClient ?? false,
+              })),
+            }
+          : c,
+      ),
 
   createCase: async (payload: CasePayload) =>
     await apiClient.post<ApiResponse<Case>>("/cases", payload).then(unwrap),
@@ -537,6 +563,101 @@ export const standingTeamAPI = {
         "/teams",
         { params: { page: 0, size: 100 } },
       )
+      .then(unwrap),
+};
+
+export const lookupAPI = {
+  /** Choice lists: send the code, show the label. */
+  get: async (types: string[]) =>
+    await apiClient
+      .get<ApiResponse<Record<string, LookupItem[]>>>("/lookups", {
+        params: { types: types.join(",") },
+      })
+      .then(unwrap),
+};
+
+/** Portal clients: firm-wide management is admin-only; case routes need write access on the case. */
+export const portalClientAPI = {
+  /** Lawyers can read this list too. */
+  list: async ({ orgId, ...params }: ClientListParams & { orgId: string }) =>
+    await apiClient
+      .get<ApiResponse<PagedResponse<PortalClient>>>(`/organizations/${orgId}/clients`, {
+        params,
+      })
+      .then(unwrap),
+  get: async ({ orgId, id }: { orgId: string; id: string }) =>
+    await apiClient
+      .get<ApiResponse<PortalClient>>(`/organizations/${orgId}/clients/${id}`)
+      .then(unwrap),
+  inviteToCase: async ({ caseId, ...payload }: InviteClientPayload & { caseId: string }) =>
+    await apiClient
+      .post<ApiResponse<PortalClient>>(`/cases/${caseId}/clients/invite`, payload)
+      .then(unwrap),
+  addToCase: async ({ caseId, clientUserId }: { caseId: string; clientUserId: string }) =>
+    await apiClient
+      .post<ApiResponse<unknown>>(`/cases/${caseId}/clients/${clientUserId}`)
+      .then(unwrap),
+  removeFromCase: async ({ caseId, clientUserId }: { caseId: string; clientUserId: string }) =>
+    await apiClient
+      .delete<ApiResponse<unknown>>(`/cases/${caseId}/clients/${clientUserId}`)
+      .then(unwrap),
+  // Admin only from here.
+  setRole: async ({ id, role }: { id: string; role: ClientRole }) =>
+    await apiClient
+      .put<ApiResponse<PortalClient>>(`/admin/client/${id}/role`, { role })
+      .then(unwrap),
+  setStatus: async ({ id, status }: { id: string; status: "ACTIVE" | "SUSPENDED" }) =>
+    await apiClient
+      .put<ApiResponse<PortalClient>>(`/admin/client/${id}/status`, { status })
+      .then(unwrap),
+  resend: async (id: string) =>
+    await apiClient
+      .post<ApiResponse<{ emailSent: boolean; invitationExpiresAt: string }>>(
+        `/admin/client/${id}/resend-invitation`,
+      )
+      .then(unwrap),
+  /** Deactivates and signs them out; their messages and uploads stay. */
+  deactivate: async (id: string) => {
+    await apiClient.delete(`/admin/client/${id}`);
+  },
+};
+
+export const proceedingAPI = {
+  list: async (caseId: string) =>
+    await apiClient
+      .get<ApiResponse<Proceeding[]>>(`/cases/${caseId}/proceedings`)
+      .then(unwrap),
+  add: async ({ caseId, ...payload }: ProceedingPayload & { caseId: string }) =>
+    await apiClient
+      .post<ApiResponse<Proceeding>>(`/cases/${caseId}/proceedings`, payload)
+      .then(unwrap),
+  update: async ({ caseId, id, ...payload }: ProceedingPayload & { caseId: string; id: string }) =>
+    await apiClient
+      .put<ApiResponse<Proceeding>>(`/cases/${caseId}/proceedings/${id}`, payload)
+      .then(unwrap),
+  appeal: async ({ caseId, id, ...payload }: AppealPayload & { caseId: string; id: string }) =>
+    await apiClient
+      .post<ApiResponse<Proceeding[]>>(`/cases/${caseId}/proceedings/${id}/appeal`, payload)
+      .then(unwrap),
+  remove: async ({ caseId, id }: { caseId: string; id: string }) => {
+    await apiClient.delete(`/cases/${caseId}/proceedings/${id}`);
+  },
+};
+
+export const conflictAPI = {
+  run: async (payload: ConflictCheckPayload) =>
+    await apiClient.post<ApiResponse<ConflictCheck>>("/conflicts/check", payload).then(unwrap),
+  /** Newest first; matches is null here. */
+  list: async (params: { search?: string; status?: ConflictStatus; page?: number; size?: number }) =>
+    await apiClient
+      .get<ApiResponse<PagedResponse<ConflictCheck>>>("/conflicts", { params })
+      .then(unwrap),
+  get: async (id: string) =>
+    await apiClient.get<ApiResponse<ConflictCheck>>(`/conflicts/${id}`).then(unwrap),
+  /** CONFLICT:OVERRIDE (admins); reason required. */
+  override: async ({ id, reason }: { id: string; reason: string }) =>
+    await apiClient
+      .post<ApiResponse<ConflictCheck>>(`/conflicts/${id}/override`, { reason })
       .then(unwrap),
 };
 

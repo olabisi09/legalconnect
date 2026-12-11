@@ -14,6 +14,8 @@ export function SiteHeader() {
     "/matters": "Matters",
     "/tasks": "Tasks",
     "/messages": "Messages",
+    "/clients": "Clients",
+    "/conflicts": "Conflict checks",
     "/settings": "Settings",
     "/settings/payments": "Payments setup",
     "/platform": "Platform",

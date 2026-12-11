@@ -16,6 +16,8 @@ import {
   RiTimeLine,
   RiBankCardLine,
   RiTaskLine,
+  RiUserHeartLine,
+  RiShieldUserLine,
   RiChat3Line,
 } from "@remixicon/react";
 
@@ -61,11 +63,13 @@ const practiceNav = [
   { title: "Events", href: "/events", icon: RiCalendarLine },
   { title: "Tasks", href: "/tasks", icon: RiTaskLine },
   { title: "Messages", href: "/messages", icon: RiChat3Line },
-  // {
-  //   title: "Conflict Check",
-  //   href: "/conflicts",
-  //   icon: RiFileSearchLine,
-  // },
+  { title: "Clients", href: "/clients", icon: RiUserHeartLine },
+  {
+    title: "Conflict checks",
+    href: "/conflicts",
+    icon: RiShieldUserLine,
+    permission: P.CONFLICT_CHECK,
+  },
   {
     title: "Hearings",
     href: "/hearings",

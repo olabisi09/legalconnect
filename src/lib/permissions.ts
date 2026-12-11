@@ -220,6 +220,7 @@ export const ROUTE_PERMISSIONS: Record<string, Permission | Permission[]> = {
   "/cases/:caseId": P.CASE_READ,
   "/cases/:caseId/edit": P.CASE_WRITE,
   "/audit-logs": P.ORGANIZATION_USER_INVITE,
+  "/conflicts": P.CONFLICT_CHECK,
   "/billing": P.BILLING_READ,
   "/trust": P.TRUST_READ,
   "/time": P.TIME_READ,
