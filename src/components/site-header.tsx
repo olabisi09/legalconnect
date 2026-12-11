@@ -13,6 +13,7 @@ export function SiteHeader() {
     "/dashboard": "Dashboard",
     "/matters": "Matters",
     "/tasks": "Tasks",
+    "/messages": "Messages",
     "/settings": "Settings",
     "/settings/payments": "Payments setup",
     "/platform": "Platform",

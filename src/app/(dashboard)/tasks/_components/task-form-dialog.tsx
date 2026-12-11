@@ -33,12 +33,15 @@ export function TaskFormDialog({
   open,
   onOpenChange,
   onCreated,
+  defaultCaseId,
 }: {
   /** Editing this task; leave out to create one. */
   task?: Task;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onCreated?: (task: Task) => void;
+  /** New task on this case (the case page's Tasks tab). */
+  defaultCaseId?: string;
 }) {
   const editing = !!task;
   const create = useCreateTask();
@@ -49,7 +52,7 @@ export function TaskFormDialog({
   const [due, setDue] = useState(toDateTimeLocal(task?.dueDate ?? undefined));
   const [priority, setPriority] = useState<TaskPriority>(task?.priority ?? "MEDIUM");
   const [assigneeId, setAssigneeId] = useState("");
-  const [caseId, setCaseId] = useState("");
+  const [caseId, setCaseId] = useState(defaultCaseId ?? "");
   const [error, setError] = useState<string | null>(null);
   const pending = create.isPending || update.isPending;
 
@@ -165,7 +168,7 @@ export function TaskFormDialog({
                   ))}
                 </NativeSelect>
               </div>
-              <div className="space-y-1.5">
+              <div className={defaultCaseId ? "hidden" : "space-y-1.5"}>
                 <Label>Case (optional)</Label>
                 <CasePicker
                   value={caseId}

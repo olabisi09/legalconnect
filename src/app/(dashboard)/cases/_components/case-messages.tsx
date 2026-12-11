@@ -78,16 +78,13 @@ export function CaseMessages({
   const myId = useAuthStore((s) => s.user?.id);
   const nameFor = useNameFor();
   const markRead = useMarkCaseMessageRead();
-  const docName = useMemo(() => {
-    const byId = new Map(documents.map((d) => [d.id, d.fileName]));
-    return (id: string) => byId.get(id) ?? "Document";
-  }, [documents]);
-
-  // Newest page first from the backend; shown oldest at the top.
-  const messages = useMemo(
-    () => (query.data?.pages ?? []).flatMap((p) => p.data).slice().reverse(),
-    [query.data],
-  );
+  // Oldest first; polled pages can overlap a send, so drop repeats.
+  const messages = useMemo(() => {
+    const seen = new Set<string>();
+    return (query.data?.pages ?? [])
+      .flatMap((p) => p.data)
+      .filter((m) => (seen.has(m.id) ? false : (seen.add(m.id), true)));
+  }, [query.data]);
 
   // Reads are per person: once shown, mark everything up to the newest message read for me.
   const markedUpTo = useRef<string | null>(null);
@@ -136,15 +133,15 @@ export function CaseMessages({
       </div>
 
       <div className="max-h-[32rem] space-y-3 overflow-y-auto px-4 py-4">
-        {query.hasNextPage ? (
+        {query.hasPreviousPage ? (
           <div className="text-center">
             <Button
               size="sm"
               variant="ghost"
-              onClick={() => query.fetchNextPage()}
-              disabled={query.isFetchingNextPage}
+              onClick={() => query.fetchPreviousPage()}
+              disabled={query.isFetchingPreviousPage}
             >
-              {query.isFetchingNextPage ? "Loading…" : "Show older messages"}
+              {query.isFetchingPreviousPage ? "Loading…" : "Show older messages"}
             </Button>
           </div>
         ) : null}
@@ -177,7 +174,6 @@ export function CaseMessages({
                   ? m.senderName || "Client"
                   : (personName(nameFor(m.senderId)) ?? m.senderName ?? "Staff")
               }
-              docName={docName}
               onOpenDocument={onOpenDocument}
               myId={myId}
             />
@@ -201,14 +197,12 @@ function MessageRow({
   message: m,
   mine,
   sender,
-  docName,
   onOpenDocument,
   myId,
 }: {
   message: CaseMessage;
   mine: boolean;
   sender: string;
-  docName: (id: string) => string;
   onOpenDocument: (id: string) => void;
   myId: string | undefined;
 }) {
@@ -304,17 +298,17 @@ function MessageRow({
           </p>
         )}
 
-        {m.attachmentIds?.length ? (
+        {m.attachments?.length ? (
           <div className="mt-2 flex flex-wrap gap-1.5">
-            {m.attachmentIds.map((id) => (
+            {m.attachments.map((a) => (
               <button
-                key={id}
+                key={a.id}
                 type="button"
-                onClick={() => onOpenDocument(id)}
+                onClick={() => onOpenDocument(a.id)}
                 className="inline-flex items-center gap-1 rounded border bg-background px-2 py-0.5 text-xs hover:bg-muted"
               >
                 <RiFileLine className="size-3.5" />
-                {docName(id)}
+                {a.name}
               </button>
             ))}
           </div>

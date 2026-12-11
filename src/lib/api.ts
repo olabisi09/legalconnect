@@ -75,6 +75,12 @@ import type {
 } from "@/types/task";
 import type {
   CaseMessage,
+  ConversationDetail,
+  InboxItem,
+  InboxKind,
+  InboxUnread,
+  MessageCursor,
+  MessagePage,
   MessageVisibility,
   SendCaseMessagePayload,
 } from "@/types/message";
@@ -534,7 +540,50 @@ export const standingTeamAPI = {
       .then(unwrap),
 };
 
+export const inboxAPI = {
+  list: async (params: { kind?: InboxKind; search?: string; page?: number; size?: number }) =>
+    await apiClient
+      .get<ApiResponse<PagedResponse<InboxItem>>>("/inbox", { params })
+      .then(unwrap),
+  unreadCount: async () =>
+    await apiClient.get<ApiResponse<InboxUnread>>("/inbox/unread-count").then(unwrap),
+};
+
+/** Team chats and direct chats. */
+export const conversationAPI = {
+  get: async (id: string) =>
+    await apiClient
+      .get<ApiResponse<ConversationDetail>>(`/conversations/${id}`)
+      .then(unwrap),
+  messages: async ({ id, cursor }: { id: string; cursor?: MessageCursor }) =>
+    await apiClient
+      .get<ApiResponse<MessagePage>>(`/conversations/${id}/messages`, {
+        params: { ...cursor, size: 30 },
+      })
+      .then(unwrap),
+  send: async ({ id, content, attachmentIds }: { id: string; content: string; attachmentIds?: string[] }) =>
+    await apiClient
+      .post<ApiResponse<CaseMessage>>(`/conversations/${id}/messages`, { content, attachmentIds })
+      .then(unwrap),
+  /** The existing chat with that person (200), or a new one (201). */
+  direct: async (targetUserId: string) =>
+    await apiClient
+      .post<ApiResponse<{ id: string }>>("/conversations/direct", { targetUserId })
+      .then(unwrap),
+  markReadUpTo: async ({ id, upToMessageId }: { id: string; upToMessageId: string }) =>
+    await apiClient
+      .post<ApiResponse<{ marked: number }>>(`/conversations/${id}/read`, { upToMessageId })
+      .then(unwrap),
+};
+
 export const taskAPI = {
+  /** A case's tasks, newest first (the case's team only). */
+  forCase: async ({ caseId, page = 0, size = 50 }: { caseId: string; page?: number; size?: number }) =>
+    await apiClient
+      .get<ApiResponse<PagedResponse<Task>>>(`/cases/${caseId}/tasks`, {
+        params: { page, size, topLevel: true },
+      })
+      .then(unwrap),
   /** Top-level tasks only; sub-tasks are listed under their parent. */
   list: async ({ view, page = 0, size = 20 }: { view: TaskView; page?: number; size?: number }) =>
     await apiClient
@@ -569,19 +618,19 @@ export const taskAPI = {
 };
 
 export const messageAPI = {
-  /** Newest first. */
+  /** Oldest first, the latest 30 with no cursor. */
   list: async ({
     caseId,
-    ...params
+    cursor,
+    visibility,
   }: {
     caseId: string;
-    page?: number;
-    size?: number;
+    cursor?: MessageCursor;
     visibility?: MessageVisibility;
   }) =>
     await apiClient
-      .get<ApiResponse<PagedResponse<CaseMessage>>>(`/cases/${caseId}/messages`, {
-        params,
+      .get<ApiResponse<MessagePage>>(`/cases/${caseId}/messages`, {
+        params: { ...cursor, visibility, size: 30 },
       })
       .then(unwrap),
   send: async ({ caseId, ...payload }: SendCaseMessagePayload) =>

@@ -14,6 +14,14 @@ export const useTasks = (view: TaskView, page: number, size: number) =>
     placeholderData: keepPreviousData,
   });
 
+export const useCaseTasks = (caseId: string | undefined, enabled = true) =>
+  useQuery({
+    queryKey: ["tasks", "case", caseId],
+    queryFn: () => taskAPI.forCase({ caseId: caseId! }),
+    enabled: !!caseId && enabled,
+    retry: false,
+  });
+
 export const useTask = (id: string | null) =>
   useQuery({
     queryKey: ["task", id],

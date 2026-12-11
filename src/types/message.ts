@@ -1,16 +1,19 @@
 export type MessageVisibility = "INTERNAL" | "CLIENT";
 export type MessageSenderType = "STAFF" | "CLIENT";
 
-/** A case message (GET /cases/{id}/messages, newest first). */
+/** A message in a case thread, team chat or direct chat. */
 export interface CaseMessage {
   id: string;
-  caseId: string;
+  caseId: string | null;
+  conversationId?: string | null;
   senderId: string;
   senderName: string | null;
   content: string;
   isRead: boolean;
   readAt: string | null;
   attachmentIds: string[];
+  /** Only the documents the signed-in person can open. */
+  attachments?: { id: string; name: string }[];
   createdAt: string;
   updatedAt: string | null;
   editedAt: string | null;
@@ -37,4 +40,51 @@ export interface SendCaseMessagePayload {
   content: string;
   visibility: MessageVisibility;
   attachmentIds?: string[];
+}
+
+/** Oldest first; ?before=<first id> pages back, ?after=<last id> gets newer ones. */
+export interface MessagePage {
+  data: CaseMessage[];
+  hasOlder: boolean;
+  hasNewer: boolean;
+}
+
+export interface MessageCursor {
+  before?: string;
+  after?: string;
+}
+
+export type InboxKind = "CASE" | "TEAM" | "DIRECT";
+
+export interface InboxItem {
+  kind: InboxKind;
+  caseId?: string;
+  conversationId?: string;
+  teamId?: string;
+  /** "CASE-2026-0001 · title", the team name, or the other person's name. */
+  title: string;
+  otherUser?: { id: string; name: string };
+  lastMessage?: {
+    preview: string;
+    senderName: string | null;
+    createdAt: string;
+    visibility: MessageVisibility | null;
+  } | null;
+  unreadCount: number;
+  hasUnreadFromClient?: boolean;
+}
+
+export interface InboxUnread {
+  total: number;
+  byKind: Partial<Record<InboxKind, number>>;
+}
+
+export interface ConversationDetail {
+  id: string;
+  kind: "TEAM" | "DIRECT";
+  title: string;
+  teamId: string | null;
+  participants: { id: string; name: string }[];
+  /** Nobody can post (the team is archived). */
+  readOnly: boolean;
 }
