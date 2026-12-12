@@ -40,6 +40,8 @@ export interface HearingPayload {
   location?: string;
   judgeName?: string;
   hearingNotes?: string;
+  /** Takes the court and judge from it; left out, the case's current open proceeding. */
+  proceedingId?: string;
   clientVisible?: boolean;
   clientReminders?: boolean;
   /** Left out: the firm's schedule. */

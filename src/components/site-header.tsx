@@ -16,13 +16,25 @@ export function SiteHeader() {
     "/messages": "Messages",
     "/clients": "Clients",
     "/conflicts": "Conflict checks",
+    "/reports": "Reports",
+    "/reports/new": "New report",
+    "/cases": "Cases",
+    "/events": "Events",
+    "/hearings": "Hearings",
+    "/time": "Time & expenses",
+    "/trust": "Trust accounting",
+    "/billing": "Billing",
+    "/audit-logs": "Audit logs",
+    "/organizations": "Organizations",
     "/settings": "Settings",
     "/settings/payments": "Payments setup",
     "/platform": "Platform",
   };
-  const title =
-    routeMap[pathname] ??
-    (pathname.startsWith("/platform/") ? "Platform" : "Dashboard");
+  // The page itself, or else the section it's in (the longest match wins).
+  const section = Object.keys(routeMap)
+    .filter((route) => pathname.startsWith(`${route}/`))
+    .sort((a, b) => b.length - a.length)[0];
+  const title = routeMap[pathname] ?? (section ? routeMap[section] : "Dashboard");
   return (
     <header className="flex h-(--header-height) shrink-0 items-center gap-2 border-b transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-(--header-height)">
       <div className="flex w-full items-center justify-between px-4 lg:gap-2 lg:px-6">

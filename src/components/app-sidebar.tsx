@@ -16,6 +16,7 @@ import {
   RiTimeLine,
   RiBankCardLine,
   RiTaskLine,
+  RiBarChartBoxLine,
   RiUserHeartLine,
   RiShieldUserLine,
   RiChat3Line,
@@ -99,6 +100,7 @@ const financeNav = [
 ];
 
 const firmNav = [
+  { title: "Reports", href: "/reports", icon: RiBarChartBoxLine, permission: P.REPORTING_READ },
   {
     title: "Audit Logs",
     href: "/audit-logs",

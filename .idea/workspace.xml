@@ -4,17 +4,14 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="25e4923a-d83a-441c-93bf-23b3e3a10041" name="Changes" comment="- Messages page: case threads, team chats and direct messages with&#10;  unread counts, search and filters; send, attach documents (choose a&#10;  case, tick its documents), edit or delete your own for 15 minutes;&#10;  start a direct chat; sidebar unread badge.&#10;- Case page: Tasks tab; messages use oldest-first paging and the&#10;  backend's attachment names.&#10;- Live updates from /events/stream: threads, read marks, unread counts&#10;  and notices refresh as they happen; polling slows to 3 minutes while&#10;  connected. The proxy streams event responses unbuffered.">
-      <change beforePath="$PROJECT_DIR$/src/app/(dashboard)/cases/[id]/page.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/app/(dashboard)/cases/[id]/page.tsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/app/(dashboard)/cases/_components/create-case.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/app/(dashboard)/cases/_components/create-case.tsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/app/(dashboard)/cases/case-utils.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/app/(dashboard)/cases/case-utils.tsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/app/(dashboard)/settings/_components/firm-profile.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/app/(dashboard)/settings/_components/firm-profile.tsx" afterDir="false" />
+    <list default="true" id="25e4923a-d83a-441c-93bf-23b3e3a10041" name="Changes" comment="Client portal access, proceedings, conflict checks; inbox and live updates&#10;&#10;- Case page: Client portal tab (invite from a party, add an existing&#10;  client, remove, resend), Proceedings tab (add, edit, appeal, remove;&#10;  current court in the header), Tasks tab.&#10;- Clients page: the firm's portal clients; admins change role, suspend,&#10;  resend, deactivate.&#10;- Conflict checks page: check client and opposing parties against every&#10;  case's parties, history, override with a reason; link a check when&#10;  opening a case; firm setting to require one.&#10;- Messages page: case threads, team and direct chats with attachments;&#10;  live updates from /events/stream.&#10;- Fix: read the case's primary client (isPrimaryClient); show party&#10;  names when entityType is missing.">
+      <change beforePath="$PROJECT_DIR$/src/app/(dashboard)/hearings/_components/hearing-form-dialog.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/app/(dashboard)/hearings/_components/hearing-form-dialog.tsx" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/components/app-sidebar.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/components/app-sidebar.tsx" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/components/site-header.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/components/site-header.tsx" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/lib/api.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/lib/api.ts" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/lib/permissions.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/lib/permissions.ts" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/types/case.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/types/case.ts" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/types/organization.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/types/organization.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/types/hearing.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/types/hearing.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/types/report.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/types/report.ts" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -83,23 +80,23 @@
   </component>
   <component name="NextEditCompletionFeaturesState">
     <decayedCancelled>
-      <entry key="MS100" value="1.3186403672826097" />
-      <entry key="MS500" value="1.841735309732226" />
-      <entry key="S2" value="2.408034946572799" />
-      <entry key="S5" value="2.712683274103597" />
-      <entry key="S10" value="2.84612312699678" />
-      <entry key="S30" value="2.9462392728285103" />
-      <entry key="S60" value="2.973408667329802" />
-      <entry key="M2" value="3.0604624100014823" />
-      <entry key="M5" value="4.314513934779428" />
-      <entry key="M10" value="6.4439946599430495" />
-      <entry key="M15" value="7.744667895062263" />
-      <entry key="M30" value="9.59809129254317" />
-      <entry key="H1" value="12.012341336042663" />
-      <entry key="H2" value="20.411482322305382" />
-      <entry key="H4" value="39.98379407859799" />
-      <entry key="D1" value="211.66643075444978" />
-      <entry key="W1" value="851.4104061431907" />
+      <entry key="MS100" value="1.3436865883170495" />
+      <entry key="MS500" value="2.6816121878831467" />
+      <entry key="S2" value="5.845228085394157" />
+      <entry key="S5" value="7.482368716478442" />
+      <entry key="S10" value="8.189559787444077" />
+      <entry key="S30" value="8.717380674465147" />
+      <entry key="S60" value="8.857063941382417" />
+      <entry key="M2" value="8.92812013086678" />
+      <entry key="M5" value="8.971148531662042" />
+      <entry key="M10" value="8.985557622107216" />
+      <entry key="M15" value="8.990368055331416" />
+      <entry key="M30" value="8.995528714871462" />
+      <entry key="H1" value="9.069770289053507" />
+      <entry key="H2" value="10.581019862206658" />
+      <entry key="H4" value="20.131592564585773" />
+      <entry key="D1" value="180.0413827034253" />
+      <entry key="W1" value="834.8809367229206" />
     </decayedCancelled>
     <decayedSelected>
       <entry key="MS100" value="0.0" />
@@ -110,34 +107,34 @@
       <entry key="S30" value="0.0" />
       <entry key="S60" value="0.0" />
       <entry key="M2" value="0.0" />
-      <entry key="M5" value="3.1552966238143563E-221" />
-      <entry key="M10" value="5.617202705808614E-111" />
-      <entry key="M15" value="3.159948933578405E-74" />
-      <entry key="M30" value="1.777624519851819E-37" />
-      <entry key="H1" value="4.216188468097479E-19" />
-      <entry key="H2" value="6.493218361513353E-10" />
-      <entry key="H4" value="2.5482062095997284E-5" />
-      <entry key="D1" value="0.1969322432217308" />
-      <entry key="W1" value="1.3690540145724124" />
+      <entry key="M5" value="6.9901538003016774E-248" />
+      <entry key="M10" value="2.6438898994288117E-124" />
+      <entry key="M15" value="4.1193520598515654E-83" />
+      <entry key="M30" value="6.41821786779755E-42" />
+      <entry key="H1" value="2.5334201917166323E-21" />
+      <entry key="H2" value="5.033309241718231E-11" />
+      <entry key="H4" value="7.094656489983239E-6" />
+      <entry key="D1" value="0.15913521493840363" />
+      <entry key="W1" value="1.3280030681552115" />
     </decayedSelected>
     <decayedShown>
-      <entry key="MS100" value="1.2205815559963926" />
-      <entry key="MS500" value="1.8041541588240275" />
-      <entry key="S2" value="2.3953803458267386" />
-      <entry key="S5" value="2.7070078938052435" />
-      <entry key="S10" value="2.843154029778512" />
-      <entry key="S30" value="2.945216976905464" />
-      <entry key="S60" value="2.9728931303667623" />
-      <entry key="M2" value="3.060198632534646" />
-      <entry key="M5" value="4.314374881138969" />
-      <entry key="M10" value="6.443896695301325" />
-      <entry key="M15" value="7.744591008779796" />
-      <entry key="M30" value="9.598044618828288" />
-      <entry key="H1" value="12.012312888155945" />
-      <entry key="H2" value="20.41146009332606" />
-      <entry key="H4" value="39.983799279221685" />
-      <entry key="D1" value="211.86332013943004" />
-      <entry key="W1" value="852.7794308937474" />
+      <entry key="MS100" value="1.2714417426226707" />
+      <entry key="MS500" value="2.6514518501552105" />
+      <entry key="S2" value="5.827629828830439" />
+      <entry key="S5" value="7.473350290242949" />
+      <entry key="S10" value="8.184630396845447" />
+      <entry key="S30" value="8.715633793782384" />
+      <entry key="S60" value="8.856176824172042" />
+      <entry key="M2" value="8.927673097536307" />
+      <entry key="M5" value="8.970968877186136" />
+      <entry key="M10" value="8.985467654073423" />
+      <entry key="M15" value="8.99030804530917" />
+      <entry key="M30" value="8.995498692497465" />
+      <entry key="H1" value="9.069755103850103" />
+      <entry key="H2" value="10.581010630982533" />
+      <entry key="H4" value="20.131590258229316" />
+      <entry key="D1" value="180.20048266011494" />
+      <entry key="W1" value="836.2089113151446" />
     </decayedShown>
   </component>
   <component name="ProblemsViewState">
@@ -227,6 +224,7 @@
     <MESSAGE value="Case messages, client upload review, case team management, UTC times&#10;&#10;- Case Messages tab: internal or to-the-client messages, attachments&#10;  the client can open, seen-by-client, edit/delete internal ones.&#10;- Documents: client uploads with Accept / Turn down, a Client column.&#10;- Team tab: names, add/remove members, copy a standing team; firm&#10;  admins not on the team get an &quot;Add yourself to the team&quot; prompt.&#10;- Hearing actions need write access on the case.&#10;- Notices link to the case's messages or the uploaded document.&#10;- Date-times read as UTC instants; &quot;today&quot; is the local day." />
     <MESSAGE value="Tasks page with sub-tasks; message reads per person&#10;&#10;- Tasks: My tasks, Team, Unassigned, Overdue, Due this week; new task,&#10;  task panel with status, assignee, edit, delete.&#10;- Sub-tasks: add, tick off, reorder, &quot;3 of 5 done&quot;, make separate;&#10;  completing a parent with open sub-tasks asks first; a parent with&#10;  sub-tasks can't be deleted.&#10;- Case messages: mark read up to the newest message for me; show&#10;  who has seen each message." />
     <MESSAGE value="- Messages page: case threads, team chats and direct messages with&#10;  unread counts, search and filters; send, attach documents (choose a&#10;  case, tick its documents), edit or delete your own for 15 minutes;&#10;  start a direct chat; sidebar unread badge.&#10;- Case page: Tasks tab; messages use oldest-first paging and the&#10;  backend's attachment names.&#10;- Live updates from /events/stream: threads, read marks, unread counts&#10;  and notices refresh as they happen; polling slows to 3 minutes while&#10;  connected. The proxy streams event responses unbuffered." />
-    <option name="LAST_COMMIT_MESSAGE" value="- Messages page: case threads, team chats and direct messages with&#10;  unread counts, search and filters; send, attach documents (choose a&#10;  case, tick its documents), edit or delete your own for 15 minutes;&#10;  start a direct chat; sidebar unread badge.&#10;- Case page: Tasks tab; messages use oldest-first paging and the&#10;  backend's attachment names.&#10;- Live updates from /events/stream: threads, read marks, unread counts&#10;  and notices refresh as they happen; polling slows to 3 minutes while&#10;  connected. The proxy streams event responses unbuffered." />
+    <MESSAGE value="Client portal access, proceedings, conflict checks; inbox and live updates&#10;&#10;- Case page: Client portal tab (invite from a party, add an existing&#10;  client, remove, resend), Proceedings tab (add, edit, appeal, remove;&#10;  current court in the header), Tasks tab.&#10;- Clients page: the firm's portal clients; admins change role, suspend,&#10;  resend, deactivate.&#10;- Conflict checks page: check client and opposing parties against every&#10;  case's parties, history, override with a reason; link a check when&#10;  opening a case; firm setting to require one.&#10;- Messages page: case threads, team and direct chats with attachments;&#10;  live updates from /events/stream.&#10;- Fix: read the case's primary client (isPrimaryClient); show party&#10;  names when entityType is missing." />
+    <option name="LAST_COMMIT_MESSAGE" value="Client portal access, proceedings, conflict checks; inbox and live updates&#10;&#10;- Case page: Client portal tab (invite from a party, add an existing&#10;  client, remove, resend), Proceedings tab (add, edit, appeal, remove;&#10;  current court in the header), Tasks tab.&#10;- Clients page: the firm's portal clients; admins change role, suspend,&#10;  resend, deactivate.&#10;- Conflict checks page: check client and opposing parties against every&#10;  case's parties, history, override with a reason; link a check when&#10;  opening a case; firm setting to require one.&#10;- Messages page: case threads, team and direct chats with attachments;&#10;  live updates from /events/stream.&#10;- Fix: read the case's primary client (isPrimaryClient); show party&#10;  names when entityType is missing." />
   </component>
 </project>

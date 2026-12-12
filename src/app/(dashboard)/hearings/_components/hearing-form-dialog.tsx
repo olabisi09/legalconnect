@@ -34,6 +34,8 @@ import { normalizeApiError } from "@/lib/error";
 import { useAuthStore } from "@/store/auth-store";
 import type { ReminderOffset } from "@/types/hearing";
 import { CasePicker } from "./case-picker";
+import { useProceedings } from "@/hooks/features/use-proceedings";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { useCreateHearing } from "@/hooks/features/use-hearings";
 import { HEARING_TYPES } from "@/types/hearing";
 import { fromDateTimeLocal } from "@/lib/formatter";
@@ -50,6 +52,7 @@ export function HearingFormDialog({
   defaultCaseId?: string;
 }) {
   const [caseId, setCaseId] = useState("");
+  const [proceedingId, setProceedingId] = useState("");
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [hearingType, setHearingType] = useState(HEARING_TYPES[0]);
@@ -75,6 +78,7 @@ export function HearingFormDialog({
     if (!open) return;
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setCaseId(defaultCaseId ?? "");
+    setProceedingId("");
     setTitle("");
     setDescription("");
     setHearingType(HEARING_TYPES[0]);
@@ -121,6 +125,7 @@ export function HearingFormDialog({
       durationMinutes: Number(durationMinutes) || undefined,
       location: location || undefined,
       judgeName: judgeName || undefined,
+      proceedingId: proceedingId || undefined,
       hearingNotes: hearingNotes || undefined,
       clientVisible,
       clientReminders: remindClients,
@@ -156,8 +161,16 @@ export function HearingFormDialog({
         <div className="max-h-[60vh] space-y-4 overflow-y-auto pr-1">
           <div className="space-y-1.5">
             <Label>Case</Label>
-            <CasePicker value={caseId} onChange={setCaseId} />
+            <CasePicker
+              value={caseId}
+              onChange={(id) => {
+                setCaseId(id);
+                setProceedingId("");
+              }}
+            />
           </div>
+
+          <ProceedingField caseId={caseId} value={proceedingId} onChange={setProceedingId} />
 
           <div className="space-y-1.5">
             <Label htmlFor="hearing-title">Title</Label>
@@ -322,5 +335,53 @@ export function HearingFormDialog({
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+/**
+ * Which proceeding the hearing belongs to. Left on the default, the backend uses the case's
+ * current open proceeding; either way the court and judge come from it unless typed below.
+ */
+function ProceedingField({
+  caseId,
+  value,
+  onChange,
+}: {
+  caseId: string;
+  value: string;
+  onChange: (id: string) => void;
+}) {
+  const { data, isLoading } = useProceedings(caseId || undefined);
+  if (!caseId || isLoading) return null;
+  const proceedings = data ?? [];
+  if (!proceedings.length) return null;
+  const current = proceedings.find((p) => p.current && p.status !== "CONCLUDED");
+  const name = (p: (typeof proceedings)[number]) =>
+    `${p.displayName || p.courtName || "Court not set"}${p.suitNumber ? ` · ${p.suitNumber}` : ""}`;
+  return (
+    <div className="space-y-1.5">
+      <Label htmlFor="hearing-proceeding">Proceeding</Label>
+      <NativeSelect
+        id="hearing-proceeding"
+        className="w-full"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+      >
+        <NativeSelectOption value="">
+          {current ? `Current: ${name(current)}` : "None"}
+        </NativeSelectOption>
+        {proceedings
+          .filter((p) => p.id !== current?.id)
+          .map((p) => (
+            <NativeSelectOption key={p.id} value={p.id}>
+              {name(p)}
+              {p.status === "CONCLUDED" ? " (concluded)" : ""}
+            </NativeSelectOption>
+          ))}
+      </NativeSelect>
+      <p className="text-xs text-muted-foreground">
+        The court and judge come from the proceeding unless you fill them in below.
+      </p>
+    </div>
   );
 }

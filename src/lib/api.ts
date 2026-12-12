@@ -78,6 +78,17 @@ import type {
   Proceeding,
   ProceedingPayload,
 } from "@/types/proceeding";
+import type {
+  ReportConfig,
+  ReportData,
+  ReportFormat,
+  ReportSchedule,
+  ReportSettings,
+  ReportType,
+  ReportVisibility,
+  SavedReport,
+  SchedulePayload,
+} from "@/types/report";
 import type { ConflictCheck, ConflictCheckPayload, ConflictStatus } from "@/types/conflict";
 import type {
   CreateTaskPayload,
@@ -659,6 +670,86 @@ export const conflictAPI = {
     await apiClient
       .post<ApiResponse<ConflictCheck>>(`/conflicts/${id}/override`, { reason })
       .then(unwrap),
+};
+
+export const reportAPI = {
+  types: async () => await apiClient.get<ApiResponse<ReportType[]>>("/reports/types").then(unwrap),
+  list: async () => await apiClient.get<ApiResponse<SavedReport[]>>("/reports").then(unwrap),
+  get: async (id: string) =>
+    await apiClient.get<ApiResponse<SavedReport>>(`/reports/${id}`).then(unwrap),
+  data: async ({ id, ...params }: { id: string; from?: string; to?: string; page?: number; size?: number }) =>
+    await apiClient
+      .get<ApiResponse<ReportData>>(`/reports/${id}/data`, { params })
+      .then(unwrap),
+  /** Run a report without saving it. */
+  preview: async (payload: {
+    reportType: string;
+    config: ReportConfig;
+    from?: string;
+    to?: string;
+    page?: number;
+    size?: number;
+  }) => await apiClient.post<ApiResponse<ReportData>>("/reports/preview", payload).then(unwrap),
+  create: async (payload: {
+    name: string;
+    description?: string;
+    reportType: string;
+    config: ReportConfig;
+    visibility: ReportVisibility;
+  }) => await apiClient.post<ApiResponse<SavedReport>>("/reports", payload).then(unwrap),
+  update: async ({
+    id,
+    ...payload
+  }: {
+    id: string;
+    name?: string;
+    description?: string;
+    config?: ReportConfig;
+    visibility?: ReportVisibility;
+  }) => await apiClient.put<ApiResponse<SavedReport>>(`/reports/${id}`, payload).then(unwrap),
+  remove: async (id: string) => {
+    await apiClient.delete(`/reports/${id}`);
+  },
+  /** A file download; the name comes from Content-Disposition (filename*). */
+  export: async ({ id, ...payload }: { id: string; format: ReportFormat; from?: string; to?: string }) =>
+    await apiClient
+      .post<Blob>(`/reports/${id}/export`, payload, { responseType: "blob" })
+      .then(async (res) => {
+        const fileName = getFileNameFromContentDispositionHeader(res.headers["content-disposition"]);
+        await downloadDocumentFile(res.data, fileName);
+      }),
+  schedules: async (id: string) =>
+    await apiClient.get<ApiResponse<ReportSchedule[]>>(`/reports/${id}/schedules`).then(unwrap),
+  addSchedule: async ({ id, ...payload }: SchedulePayload & { id: string }) =>
+    await apiClient
+      .post<ApiResponse<ReportSchedule>>(`/reports/${id}/schedule`, payload)
+      .then(unwrap),
+  /** Only the fields sent change. */
+  updateSchedule: async ({ scheduleId, ...payload }: Partial<SchedulePayload> & { scheduleId: string }) =>
+    await apiClient
+      .put<ApiResponse<ReportSchedule>>(`/reports/schedules/${scheduleId}`, payload)
+      .then(unwrap),
+  pauseSchedule: async (scheduleId: string) =>
+    await apiClient
+      .post<ApiResponse<ReportSchedule>>(`/reports/schedules/${scheduleId}/pause`)
+      .then(unwrap),
+  resumeSchedule: async (scheduleId: string) =>
+    await apiClient
+      .post<ApiResponse<ReportSchedule>>(`/reports/schedules/${scheduleId}/resume`)
+      .then(unwrap),
+  /** Sends now without moving the next run; the result is in lastRunStatus / lastRunMessage. */
+  runNow: async (scheduleId: string) =>
+    await apiClient
+      .post<ApiResponse<ReportSchedule>>(`/reports/schedules/${scheduleId}/run-now`)
+      .then(unwrap),
+  removeSchedule: async (scheduleId: string) => {
+    await apiClient.delete(`/reports/schedules/${scheduleId}`);
+  },
+  settings: async () =>
+    await apiClient.get<ApiResponse<ReportSettings>>("/reports/settings").then(unwrap),
+  /** Admin only; replaces the settings. */
+  updateSettings: async (payload: ReportSettings) =>
+    await apiClient.put<ApiResponse<ReportSettings>>("/reports/settings", payload).then(unwrap),
 };
 
 export const inboxAPI = {
