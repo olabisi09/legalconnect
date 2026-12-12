@@ -67,7 +67,44 @@ import {
 } from "@/types/notification";
 import { Event, EventPayload } from "@/types/event";
 import type {
+  ClientListParams,
+  ClientRole,
+  InviteClientPayload,
+  PortalClient,
+} from "@/types/client";
+import type {
+  AppealPayload,
+  LookupItem,
+  Proceeding,
+  ProceedingPayload,
+} from "@/types/proceeding";
+import type {
+  ReportConfig,
+  ReportData,
+  ReportFormat,
+  ReportSchedule,
+  ReportSettings,
+  ReportType,
+  ReportVisibility,
+  SavedReport,
+  SchedulePayload,
+} from "@/types/report";
+import type { ConflictCheck, ConflictCheckPayload, ConflictStatus } from "@/types/conflict";
+import type {
+  CreateTaskPayload,
+  Task,
+  TaskStatus,
+  TaskView,
+  UpdateTaskPayload,
+} from "@/types/task";
+import type {
   CaseMessage,
+  ConversationDetail,
+  InboxItem,
+  InboxKind,
+  InboxUnread,
+  MessageCursor,
+  MessagePage,
   MessageVisibility,
   SendCaseMessagePayload,
 } from "@/types/message";
@@ -224,10 +261,23 @@ export const caseAPI = {
       .get<ApiResponse<PagedResponse<Case>>>("/cases", { params })
       .then(unwrap),
 
+  /** The backend names the flag isPrimaryClient; the app reads primaryClient. */
   getCaseDetails: async (caseId: string) =>
     await apiClient
       .get<ApiResponse<CaseDetail>>(`/cases/${caseId}`)
-      .then(unwrap),
+      .then(unwrap)
+      .then((c) =>
+        c
+          ? {
+              ...c,
+              parties: (c.parties ?? []).map((p) => ({
+                ...p,
+                primaryClient:
+                  p.primaryClient ?? (p as { isPrimaryClient?: boolean }).isPrimaryClient ?? false,
+              })),
+            }
+          : c,
+      ),
 
   createCase: async (payload: CasePayload) =>
     await apiClient.post<ApiResponse<Case>>("/cases", payload).then(unwrap),
@@ -527,20 +577,272 @@ export const standingTeamAPI = {
       .then(unwrap),
 };
 
-export const messageAPI = {
-  /** Newest first. */
-  list: async ({
-    caseId,
-    ...params
-  }: {
-    caseId: string;
+export const lookupAPI = {
+  /** Choice lists: send the code, show the label. */
+  get: async (types: string[]) =>
+    await apiClient
+      .get<ApiResponse<Record<string, LookupItem[]>>>("/lookups", {
+        params: { types: types.join(",") },
+      })
+      .then(unwrap),
+};
+
+/** Portal clients: firm-wide management is admin-only; case routes need write access on the case. */
+export const portalClientAPI = {
+  /** Lawyers can read this list too. */
+  list: async ({ orgId, ...params }: ClientListParams & { orgId: string }) =>
+    await apiClient
+      .get<ApiResponse<PagedResponse<PortalClient>>>(`/organizations/${orgId}/clients`, {
+        params,
+      })
+      .then(unwrap),
+  get: async ({ orgId, id }: { orgId: string; id: string }) =>
+    await apiClient
+      .get<ApiResponse<PortalClient>>(`/organizations/${orgId}/clients/${id}`)
+      .then(unwrap),
+  inviteToCase: async ({ caseId, ...payload }: InviteClientPayload & { caseId: string }) =>
+    await apiClient
+      .post<ApiResponse<PortalClient>>(`/cases/${caseId}/clients/invite`, payload)
+      .then(unwrap),
+  addToCase: async ({ caseId, clientUserId }: { caseId: string; clientUserId: string }) =>
+    await apiClient
+      .post<ApiResponse<unknown>>(`/cases/${caseId}/clients/${clientUserId}`)
+      .then(unwrap),
+  removeFromCase: async ({ caseId, clientUserId }: { caseId: string; clientUserId: string }) =>
+    await apiClient
+      .delete<ApiResponse<unknown>>(`/cases/${caseId}/clients/${clientUserId}`)
+      .then(unwrap),
+  // Admin only from here.
+  setRole: async ({ id, role }: { id: string; role: ClientRole }) =>
+    await apiClient
+      .put<ApiResponse<PortalClient>>(`/admin/client/${id}/role`, { role })
+      .then(unwrap),
+  setStatus: async ({ id, status }: { id: string; status: "ACTIVE" | "SUSPENDED" }) =>
+    await apiClient
+      .put<ApiResponse<PortalClient>>(`/admin/client/${id}/status`, { status })
+      .then(unwrap),
+  resend: async (id: string) =>
+    await apiClient
+      .post<ApiResponse<{ emailSent: boolean; invitationExpiresAt: string }>>(
+        `/admin/client/${id}/resend-invitation`,
+      )
+      .then(unwrap),
+  /** Deactivates and signs them out; their messages and uploads stay. */
+  deactivate: async (id: string) => {
+    await apiClient.delete(`/admin/client/${id}`);
+  },
+};
+
+export const proceedingAPI = {
+  list: async (caseId: string) =>
+    await apiClient
+      .get<ApiResponse<Proceeding[]>>(`/cases/${caseId}/proceedings`)
+      .then(unwrap),
+  add: async ({ caseId, ...payload }: ProceedingPayload & { caseId: string }) =>
+    await apiClient
+      .post<ApiResponse<Proceeding>>(`/cases/${caseId}/proceedings`, payload)
+      .then(unwrap),
+  update: async ({ caseId, id, ...payload }: ProceedingPayload & { caseId: string; id: string }) =>
+    await apiClient
+      .put<ApiResponse<Proceeding>>(`/cases/${caseId}/proceedings/${id}`, payload)
+      .then(unwrap),
+  appeal: async ({ caseId, id, ...payload }: AppealPayload & { caseId: string; id: string }) =>
+    await apiClient
+      .post<ApiResponse<Proceeding[]>>(`/cases/${caseId}/proceedings/${id}/appeal`, payload)
+      .then(unwrap),
+  remove: async ({ caseId, id }: { caseId: string; id: string }) => {
+    await apiClient.delete(`/cases/${caseId}/proceedings/${id}`);
+  },
+};
+
+export const conflictAPI = {
+  run: async (payload: ConflictCheckPayload) =>
+    await apiClient.post<ApiResponse<ConflictCheck>>("/conflicts/check", payload).then(unwrap),
+  /** Newest first; matches is null here. */
+  list: async (params: { search?: string; status?: ConflictStatus; page?: number; size?: number }) =>
+    await apiClient
+      .get<ApiResponse<PagedResponse<ConflictCheck>>>("/conflicts", { params })
+      .then(unwrap),
+  get: async (id: string) =>
+    await apiClient.get<ApiResponse<ConflictCheck>>(`/conflicts/${id}`).then(unwrap),
+  /** CONFLICT:OVERRIDE (admins); reason required. */
+  override: async ({ id, reason }: { id: string; reason: string }) =>
+    await apiClient
+      .post<ApiResponse<ConflictCheck>>(`/conflicts/${id}/override`, { reason })
+      .then(unwrap),
+};
+
+export const reportAPI = {
+  types: async () => await apiClient.get<ApiResponse<ReportType[]>>("/reports/types").then(unwrap),
+  list: async () => await apiClient.get<ApiResponse<SavedReport[]>>("/reports").then(unwrap),
+  get: async (id: string) =>
+    await apiClient.get<ApiResponse<SavedReport>>(`/reports/${id}`).then(unwrap),
+  data: async ({ id, ...params }: { id: string; from?: string; to?: string; page?: number; size?: number }) =>
+    await apiClient
+      .get<ApiResponse<ReportData>>(`/reports/${id}/data`, { params })
+      .then(unwrap),
+  /** Run a report without saving it. */
+  preview: async (payload: {
+    reportType: string;
+    config: ReportConfig;
+    from?: string;
+    to?: string;
     page?: number;
     size?: number;
+  }) => await apiClient.post<ApiResponse<ReportData>>("/reports/preview", payload).then(unwrap),
+  create: async (payload: {
+    name: string;
+    description?: string;
+    reportType: string;
+    config: ReportConfig;
+    visibility: ReportVisibility;
+  }) => await apiClient.post<ApiResponse<SavedReport>>("/reports", payload).then(unwrap),
+  update: async ({
+    id,
+    ...payload
+  }: {
+    id: string;
+    name?: string;
+    description?: string;
+    config?: ReportConfig;
+    visibility?: ReportVisibility;
+  }) => await apiClient.put<ApiResponse<SavedReport>>(`/reports/${id}`, payload).then(unwrap),
+  remove: async (id: string) => {
+    await apiClient.delete(`/reports/${id}`);
+  },
+  /** A file download; the name comes from Content-Disposition (filename*). */
+  export: async ({ id, ...payload }: { id: string; format: ReportFormat; from?: string; to?: string }) =>
+    await apiClient
+      .post<Blob>(`/reports/${id}/export`, payload, { responseType: "blob" })
+      .then(async (res) => {
+        const fileName = getFileNameFromContentDispositionHeader(res.headers["content-disposition"]);
+        await downloadDocumentFile(res.data, fileName);
+      }),
+  schedules: async (id: string) =>
+    await apiClient.get<ApiResponse<ReportSchedule[]>>(`/reports/${id}/schedules`).then(unwrap),
+  addSchedule: async ({ id, ...payload }: SchedulePayload & { id: string }) =>
+    await apiClient
+      .post<ApiResponse<ReportSchedule>>(`/reports/${id}/schedule`, payload)
+      .then(unwrap),
+  /** Only the fields sent change. */
+  updateSchedule: async ({ scheduleId, ...payload }: Partial<SchedulePayload> & { scheduleId: string }) =>
+    await apiClient
+      .put<ApiResponse<ReportSchedule>>(`/reports/schedules/${scheduleId}`, payload)
+      .then(unwrap),
+  pauseSchedule: async (scheduleId: string) =>
+    await apiClient
+      .post<ApiResponse<ReportSchedule>>(`/reports/schedules/${scheduleId}/pause`)
+      .then(unwrap),
+  resumeSchedule: async (scheduleId: string) =>
+    await apiClient
+      .post<ApiResponse<ReportSchedule>>(`/reports/schedules/${scheduleId}/resume`)
+      .then(unwrap),
+  /** Sends now without moving the next run; the result is in lastRunStatus / lastRunMessage. */
+  runNow: async (scheduleId: string) =>
+    await apiClient
+      .post<ApiResponse<ReportSchedule>>(`/reports/schedules/${scheduleId}/run-now`)
+      .then(unwrap),
+  removeSchedule: async (scheduleId: string) => {
+    await apiClient.delete(`/reports/schedules/${scheduleId}`);
+  },
+  settings: async () =>
+    await apiClient.get<ApiResponse<ReportSettings>>("/reports/settings").then(unwrap),
+  /** Admin only; replaces the settings. */
+  updateSettings: async (payload: ReportSettings) =>
+    await apiClient.put<ApiResponse<ReportSettings>>("/reports/settings", payload).then(unwrap),
+};
+
+export const inboxAPI = {
+  list: async (params: { kind?: InboxKind; search?: string; page?: number; size?: number }) =>
+    await apiClient
+      .get<ApiResponse<PagedResponse<InboxItem>>>("/inbox", { params })
+      .then(unwrap),
+  unreadCount: async () =>
+    await apiClient.get<ApiResponse<InboxUnread>>("/inbox/unread-count").then(unwrap),
+};
+
+/** Team chats and direct chats. */
+export const conversationAPI = {
+  get: async (id: string) =>
+    await apiClient
+      .get<ApiResponse<ConversationDetail>>(`/conversations/${id}`)
+      .then(unwrap),
+  messages: async ({ id, cursor }: { id: string; cursor?: MessageCursor }) =>
+    await apiClient
+      .get<ApiResponse<MessagePage>>(`/conversations/${id}/messages`, {
+        params: { ...cursor, size: 30 },
+      })
+      .then(unwrap),
+  send: async ({ id, content, attachmentIds }: { id: string; content: string; attachmentIds?: string[] }) =>
+    await apiClient
+      .post<ApiResponse<CaseMessage>>(`/conversations/${id}/messages`, { content, attachmentIds })
+      .then(unwrap),
+  /** The existing chat with that person (200), or a new one (201). */
+  direct: async (targetUserId: string) =>
+    await apiClient
+      .post<ApiResponse<{ id: string }>>("/conversations/direct", { targetUserId })
+      .then(unwrap),
+  markReadUpTo: async ({ id, upToMessageId }: { id: string; upToMessageId: string }) =>
+    await apiClient
+      .post<ApiResponse<{ marked: number }>>(`/conversations/${id}/read`, { upToMessageId })
+      .then(unwrap),
+};
+
+export const taskAPI = {
+  /** A case's tasks, newest first (the case's team only). */
+  forCase: async ({ caseId, page = 0, size = 50 }: { caseId: string; page?: number; size?: number }) =>
+    await apiClient
+      .get<ApiResponse<PagedResponse<Task>>>(`/cases/${caseId}/tasks`, {
+        params: { page, size, topLevel: true },
+      })
+      .then(unwrap),
+  /** Top-level tasks only; sub-tasks are listed under their parent. */
+  list: async ({ view, page = 0, size = 20 }: { view: TaskView; page?: number; size?: number }) =>
+    await apiClient
+      .get<ApiResponse<PagedResponse<Task>>>(`/tasks/${view}`, {
+        params: { page, size, topLevel: true },
+      })
+      .then(unwrap),
+  get: async (id: string) =>
+    await apiClient.get<ApiResponse<Task>>(`/tasks/${id}`).then(unwrap),
+  /** In order, as one page. */
+  subtasks: async (parentTaskId: string) =>
+    await apiClient
+      .get<ApiResponse<PagedResponse<Task>>>("/tasks", { params: { parentTaskId } })
+      .then(unwrap),
+  create: async (payload: CreateTaskPayload) =>
+    await apiClient.post<ApiResponse<Task>>("/tasks", payload).then(unwrap),
+  update: async ({ id, ...payload }: UpdateTaskPayload) =>
+    await apiClient.put<ApiResponse<Task>>(`/tasks/${id}`, payload).then(unwrap),
+  /** 409 OPEN_SUBTASKS for a parent with open sub-tasks; confirm completes them too. */
+  setStatus: async ({ id, status, confirm }: { id: string; status: TaskStatus; confirm?: boolean }) =>
+    await apiClient
+      .put<ApiResponse<Task>>(`/tasks/${id}/status`, { status, confirm: !!confirm })
+      .then(unwrap),
+  assign: async ({ id, assigneeId }: { id: string; assigneeId: string | null }) =>
+    await apiClient
+      .put<ApiResponse<Task>>(`/tasks/${id}/assign`, { assigneeId })
+      .then(unwrap),
+  /** 409 HAS_SUBTASKS while it has sub-tasks. */
+  remove: async (id: string) => {
+    await apiClient.delete(`/tasks/${id}`);
+  },
+};
+
+export const messageAPI = {
+  /** Oldest first, the latest 30 with no cursor. */
+  list: async ({
+    caseId,
+    cursor,
+    visibility,
+  }: {
+    caseId: string;
+    cursor?: MessageCursor;
     visibility?: MessageVisibility;
   }) =>
     await apiClient
-      .get<ApiResponse<PagedResponse<CaseMessage>>>(`/cases/${caseId}/messages`, {
-        params,
+      .get<ApiResponse<MessagePage>>(`/cases/${caseId}/messages`, {
+        params: { ...cursor, visibility, size: 30 },
       })
       .then(unwrap),
   send: async ({ caseId, ...payload }: SendCaseMessagePayload) =>
@@ -554,9 +856,13 @@ export const messageAPI = {
   remove: async (id: string) => {
     await apiClient.delete(`/messages/${id}`);
   },
-  markRead: async (id: string) => {
-    await apiClient.post(`/messages/${id}/read`);
-  },
+  /** Marks everything up to that message read, for the signed-in person only. */
+  markReadUpTo: async ({ caseId, upToMessageId }: { caseId: string; upToMessageId: string }) =>
+    await apiClient
+      .post<ApiResponse<{ marked: number }>>(`/cases/${caseId}/messages/read`, {
+        upToMessageId,
+      })
+      .then(unwrap),
 };
 
 export const teamAPI = {

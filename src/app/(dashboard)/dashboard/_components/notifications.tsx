@@ -42,6 +42,9 @@ const linkFor = (n: Notification): string | null => {
       return n.type === "APPROVAL_REQUIRED" ? "/time#approvals" : "/time#my-time";
     case "EXPENSE":
       return n.type === "APPROVAL_REQUIRED" ? "/time#approvals" : "/time#my-expenses";
+    // A team chat or direct chat (TEAM_MESSAGE, DIRECT_MESSAGE).
+    case "CONVERSATION":
+      return n.resourceId ? `/messages?c=${n.resourceId}` : "/messages";
     // A client wrote on a case.
     case "MESSAGE":
       return n.caseId ? `/cases/${n.caseId}?tab=messages` : null;

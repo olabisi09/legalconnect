@@ -15,6 +15,11 @@ import {
   RiHomeLine,
   RiTimeLine,
   RiBankCardLine,
+  RiTaskLine,
+  RiBarChartBoxLine,
+  RiUserHeartLine,
+  RiShieldUserLine,
+  RiChat3Line,
 } from "@remixicon/react";
 
 import {
@@ -36,6 +41,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { useInboxUnread } from "@/hooks/features/use-messages";
 import { useAuthStore } from "@/store/auth-store";
 import { useLogout } from "@/hooks/features/use-auth";
 import { getInitials } from "@/lib/utils";
@@ -56,11 +62,15 @@ const practiceNav = [
   { title: "Dashboard", href: "/dashboard", icon: RiHomeLine },
   { title: "Case Management", href: "/cases", icon: RiFolderLine },
   { title: "Events", href: "/events", icon: RiCalendarLine },
-  // {
-  //   title: "Conflict Check",
-  //   href: "/conflicts",
-  //   icon: RiFileSearchLine,
-  // },
+  { title: "Tasks", href: "/tasks", icon: RiTaskLine },
+  { title: "Messages", href: "/messages", icon: RiChat3Line },
+  { title: "Clients", href: "/clients", icon: RiUserHeartLine },
+  {
+    title: "Conflict checks",
+    href: "/conflicts",
+    icon: RiShieldUserLine,
+    permission: P.CONFLICT_CHECK,
+  },
   {
     title: "Hearings",
     href: "/hearings",
@@ -90,6 +100,7 @@ const financeNav = [
 ];
 
 const firmNav = [
+  { title: "Reports", href: "/reports", icon: RiBarChartBoxLine, permission: P.REPORTING_READ },
   {
     title: "Audit Logs",
     href: "/audit-logs",
@@ -140,6 +151,7 @@ function NavGroup({
                   <Link href={item.href}>
                     <item.icon />
                     <span>{item.title}</span>
+                    {item.href === "/messages" ? <UnreadMessagesBadge /> : null}
                   </Link>
                 }
               />
@@ -147,6 +159,20 @@ function NavGroup({
           ))}
       </SidebarMenu>
     </SidebarGroup>
+  );
+}
+
+/** Unread case, team and direct messages; only asked for where the Messages link shows. */
+function UnreadMessagesBadge() {
+  const total = useInboxUnread().data?.total ?? 0;
+  if (!total) return null;
+  return (
+    <span
+      className="ml-auto rounded-full bg-lc-stamp px-1.5 font-plexmono text-[10px] leading-4 text-lc-paper"
+      aria-label={`${total} unread message${total === 1 ? "" : "s"}`}
+    >
+      {total > 99 ? "99+" : total}
+    </span>
   );
 }
 

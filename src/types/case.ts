@@ -53,6 +53,10 @@ export interface CaseDetail {
   transitions: Transition[];
   /** What the caller can do to the case now, worked out by the backend. */
   availableActions?: CaseAction[];
+  proceedings?: import("./proceeding").Proceeding[];
+  /** The proceeding the case is at now. */
+  currentProceeding?: import("./proceeding").Proceeding | null;
+  conflictCheckId?: string | null;
   /** Stages the case can move to next (POST /cases/{id}/transitions). */
   nextStages?: NextStage[];
   createdAt: string;
@@ -204,6 +208,8 @@ export interface CasePayload {
   jurisdictionCode?: string;
   priority: string;
   parties: Partial<Omit<Party, "id">>[];
+  /** A CLEARED or OVERRIDDEN conflict check (409 CONFLICT_CHECK_NOT_CLEARED otherwise). */
+  conflictCheckId?: string;
 }
 
 export type CaseStatus = (typeof CASE_STATUSES)[number];

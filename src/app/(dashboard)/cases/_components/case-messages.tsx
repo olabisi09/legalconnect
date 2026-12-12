@@ -78,30 +78,28 @@ export function CaseMessages({
   const myId = useAuthStore((s) => s.user?.id);
   const nameFor = useNameFor();
   const markRead = useMarkCaseMessageRead();
-  const docName = useMemo(() => {
-    const byId = new Map(documents.map((d) => [d.id, d.fileName]));
-    return (id: string) => byId.get(id) ?? "Document";
-  }, [documents]);
+  // Oldest first; polled pages can overlap a send, so drop repeats.
+  const messages = useMemo(() => {
+    const seen = new Set<string>();
+    return (query.data?.pages ?? [])
+      .flatMap((p) => p.data)
+      .filter((m) => (seen.has(m.id) ? false : (seen.add(m.id), true)));
+  }, [query.data]);
 
-  // Newest page first from the backend; shown oldest at the top.
-  const messages = useMemo(
-    () => (query.data?.pages ?? []).flatMap((p) => p.data).slice().reverse(),
-    [query.data],
+  // Reads are per person: once shown, mark everything up to the newest message read for me.
+  const markedUpTo = useRef<string | null>(null);
+  const newest = messages.at(-1);
+  const hasUnread = messages.some(
+    (m) => m.readByMe === false && !(m.senderType === "STAFF" && m.senderId === myId),
   );
-
-  // A client's message counts as read by the firm once someone on the case sees it.
-  const marked = useRef(new Set<string>());
   useEffect(() => {
-    for (const m of messages) {
-      if (m.senderType === "CLIENT" && !m.isRead && !marked.current.has(m.id)) {
-        marked.current.add(m.id);
-        markRead.mutate(m.id);
-      }
-    }
-  }, [messages, markRead]);
+    if (!newest || !hasUnread || markedUpTo.current === newest.id) return;
+    markedUpTo.current = newest.id;
+    markRead.mutate({ caseId, upToMessageId: newest.id });
+  }, [newest, hasUnread, caseId, markRead]);
 
   const bottom = useRef<HTMLDivElement>(null);
-  const newestId = messages.at(-1)?.id;
+  const newestId = newest?.id;
   useEffect(() => {
     bottom.current?.scrollIntoView({ block: "nearest" });
   }, [newestId]);
@@ -135,15 +133,15 @@ export function CaseMessages({
       </div>
 
       <div className="max-h-[32rem] space-y-3 overflow-y-auto px-4 py-4">
-        {query.hasNextPage ? (
+        {query.hasPreviousPage ? (
           <div className="text-center">
             <Button
               size="sm"
               variant="ghost"
-              onClick={() => query.fetchNextPage()}
-              disabled={query.isFetchingNextPage}
+              onClick={() => query.fetchPreviousPage()}
+              disabled={query.isFetchingPreviousPage}
             >
-              {query.isFetchingNextPage ? "Loading…" : "Show older messages"}
+              {query.isFetchingPreviousPage ? "Loading…" : "Show older messages"}
             </Button>
           </div>
         ) : null}
@@ -176,8 +174,8 @@ export function CaseMessages({
                   ? m.senderName || "Client"
                   : (personName(nameFor(m.senderId)) ?? m.senderName ?? "Staff")
               }
-              docName={docName}
               onOpenDocument={onOpenDocument}
+              myId={myId}
             />
           ))
         )}
@@ -199,14 +197,14 @@ function MessageRow({
   message: m,
   mine,
   sender,
-  docName,
   onOpenDocument,
+  myId,
 }: {
   message: CaseMessage;
   mine: boolean;
   sender: string;
-  docName: (id: string) => string;
   onOpenDocument: (id: string) => void;
+  myId: string | undefined;
 }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(m.content);
@@ -300,32 +298,23 @@ function MessageRow({
           </p>
         )}
 
-        {m.attachmentIds?.length ? (
+        {m.attachments?.length ? (
           <div className="mt-2 flex flex-wrap gap-1.5">
-            {m.attachmentIds.map((id) => (
+            {m.attachments.map((a) => (
               <button
-                key={id}
+                key={a.id}
                 type="button"
-                onClick={() => onOpenDocument(id)}
+                onClick={() => onOpenDocument(a.id)}
                 className="inline-flex items-center gap-1 rounded border bg-background px-2 py-0.5 text-xs hover:bg-muted"
               >
                 <RiFileLine className="size-3.5" />
-                {docName(id)}
+                {a.name}
               </button>
             ))}
           </div>
         ) : null}
 
-        {toClient ? (
-          <p className="mt-1.5 inline-flex items-center gap-1 text-[11px] text-muted-foreground">
-            <RiCheckDoubleLine
-              className={cn("size-3.5", m.clientReadAt && "text-blue-700")}
-            />
-            {m.clientReadAt
-              ? `Seen by the client ${formatDateTimeString(m.clientReadAt)}`
-              : "Not seen by the client yet"}
-          </p>
-        ) : null}
+        <SeenBy message={m} myId={myId} toClient={toClient} />
 
         {changeable && !editing ? (
           <div className="mt-1.5 flex justify-end gap-1">
@@ -572,6 +561,41 @@ function Composer({
           {toClient ? "Send to the client" : "Send"}
         </AppButton>
       </div>
+    </div>
+  );
+}
+
+/** Who has read a message: colleagues by name, and for a message to the client, the client. */
+function SeenBy({
+  message: m,
+  myId,
+  toClient,
+}: {
+  message: CaseMessage;
+  myId: string | undefined;
+  toClient: boolean;
+}) {
+  const readers = (m.readBy ?? []).filter(
+    (r) => r.userId !== myId && r.userId !== m.senderId,
+  );
+  const staff = readers.filter((r) => r.readerType === "STAFF").map((r) => r.name ?? "Someone");
+  const clients = readers.filter((r) => r.readerType === "CLIENT");
+  const clientSeenAt = clients[0]?.readAt ?? m.clientReadAt;
+  if (!toClient && staff.length === 0) return null;
+
+  const names =
+    staff.length > 3 ? `${staff.slice(0, 3).join(", ")} and ${staff.length - 3} more` : staff.join(", ");
+  return (
+    <div className="mt-1.5 space-y-0.5 text-[11px] text-muted-foreground">
+      {toClient ? (
+        <p className="inline-flex items-center gap-1">
+          <RiCheckDoubleLine className={cn("size-3.5", clientSeenAt && "text-blue-700")} />
+          {clientSeenAt
+            ? `Seen by ${clients.length > 1 ? `${clients.length} clients` : (clients[0]?.name ?? "the client")} ${formatDateTimeString(clientSeenAt)}`
+            : "Not seen by the client yet"}
+        </p>
+      ) : null}
+      {staff.length ? <p>Seen by {names}</p> : null}
     </div>
   );
 }

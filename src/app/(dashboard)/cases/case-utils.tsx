@@ -308,9 +308,9 @@ function ClientColumn({ doc }: { doc: CaseDocument }) {
   );
 }
 
+/** A person's name, or the organisation's; some parties have no entityType, so use what's there. */
 export function partyDisplayName(party: Party) {
-  if (party.entityType === "INDIVIDUAL") {
-    return [party.firstName, party.lastName].filter(Boolean).join(" ") || "—";
-  }
-  return party.entityName || "—";
+  const person = [party.firstName, party.lastName].filter(Boolean).join(" ");
+  if (party.entityType === "INDIVIDUAL") return person || party.entityName || "—";
+  return party.entityName || person || "—";
 }

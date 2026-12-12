@@ -53,6 +53,8 @@ export interface FirmSecuritySettings {
   mfaBackupCodesAllowed: boolean;
   /** Every staff member must use two-factor sign-in. */
   mfaRequired: boolean;
+  /** A cleared conflict check is needed to open a case. */
+  requireConflictCheck?: boolean;
   /** When clients are reminded of hearings, furthest first. [] means no reminders. */
   clientHearingReminders?: ReminderOffset[];
 }

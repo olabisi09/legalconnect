@@ -58,12 +58,18 @@ import {
 } from "../case-utils";
 import { CaseTeam, JoinTeamPrompt } from "../_components/case-team";
 import { CaseMessages } from "../_components/case-messages";
+import { CaseTasks } from "../_components/case-tasks";
+import { CaseProceedings } from "../_components/case-proceedings";
+import { CaseClients } from "../_components/case-clients";
 import { useCaseAccess } from "@/hooks/use-case-access";
 
 const CASE_TABS = [
   "parties",
+  "proceedings",
+  "clients",
   "team",
   "messages",
+  "tasks",
   "deadlines",
   "notes",
   "transitions",
@@ -159,6 +165,17 @@ export default function CaseDetails() {
             {formatDateString(caseDetail?.openedAt)} ·{" "}
             {caseDetail?.jurisdictionCode || "—"}
           </p>
+          {caseDetail?.currentProceeding ? (
+            <p className="text-sm">
+              <span className="text-muted-foreground">Now at </span>
+              {caseDetail.currentProceeding.displayName ||
+                caseDetail.currentProceeding.courtName ||
+                "a proceeding"}
+              {caseDetail.currentProceeding.suitNumber
+                ? ` · Suit ${caseDetail.currentProceeding.suitNumber}`
+                : ""}
+            </p>
+          ) : null}
         </div>
 
         {/* Each button follows the backend's availableActions for this person and case. */}
@@ -273,10 +290,15 @@ export default function CaseDetails() {
               Parties (
               {caseDetail?.partyCount ?? caseDetail?.parties?.length ?? 0})
             </TabsTrigger>
+            <TabsTrigger value="proceedings">
+              Proceedings ({caseDetail?.proceedings?.length ?? 0})
+            </TabsTrigger>
+            <TabsTrigger value="clients">Client portal</TabsTrigger>
             <TabsTrigger value="team">
               Team ({caseDetail?.teamCount ?? caseDetail?.team?.length ?? 0})
             </TabsTrigger>
             <TabsTrigger value="messages">Messages</TabsTrigger>
+            <TabsTrigger value="tasks">Tasks</TabsTrigger>
             <TabsTrigger value="deadlines">
               Deadlines ({caseDetail?.deadlines?.length ?? 0})
             </TabsTrigger>
@@ -312,6 +334,27 @@ export default function CaseDetails() {
           {/* Team */}
           <TabsContent value="team" className="mt-4">
             {caseDetail ? <CaseTeam caseDetail={caseDetail} /> : null}
+          </TabsContent>
+
+          {/* Proceedings */}
+          <TabsContent value="proceedings" className="mt-4">
+            {caseDetail?.id ? (
+              <CaseProceedings caseId={caseDetail.id} canWrite={access.canWrite} />
+            ) : null}
+          </TabsContent>
+
+          {/* Client portal access */}
+          <TabsContent value="clients" className="mt-4">
+            {caseDetail ? (
+              <CaseClients caseDetail={caseDetail} canWrite={access.canWrite} />
+            ) : null}
+          </TabsContent>
+
+          {/* Tasks */}
+          <TabsContent value="tasks" className="mt-4">
+            {caseDetail?.id ? (
+              <CaseTasks caseId={caseDetail.id} canAdd={!access.needsToJoin} />
+            ) : null}
           </TabsContent>
 
           {/* Messages */}

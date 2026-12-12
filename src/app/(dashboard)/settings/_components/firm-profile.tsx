@@ -180,7 +180,11 @@ function FirmDetailsForm({ org }: { org: OrganizationDetail }) {
 
 // ---------------- Security switches ----------------
 
-type SwitchKey = "mfaRequired" | "mfaBackupCodesAllowed" | "ethicalWallRequiresApproval";
+type SwitchKey =
+  | "mfaRequired"
+  | "mfaBackupCodesAllowed"
+  | "ethicalWallRequiresApproval"
+  | "requireConflictCheck";
 
 const SWITCHES: { key: SwitchKey; title: string; text: string }[] = [
   {
@@ -197,6 +201,11 @@ const SWITCHES: { key: SwitchKey; title: string; text: string }[] = [
     key: "ethicalWallRequiresApproval",
     title: "A second admin must approve lifting an ethical wall",
     text: "Needs at least two firm admins.",
+  },
+  {
+    key: "requireConflictCheck",
+    title: "Require a conflict check to open a case",
+    text: "New cases must be linked to a cleared (or overridden) check from Conflict checks.",
   },
 ];
 
@@ -235,7 +244,7 @@ function SecuritySwitches({ orgId }: { orgId: string }) {
             {problem?.key === s.key ? <p className="mt-1 text-xs text-destructive">{problem.message}</p> : null}
           </div>
           <Switch
-            checked={data[s.key]}
+            checked={!!data[s.key]}
             disabled={update.isPending}
             onCheckedChange={(v: boolean) => void toggle(s.key, v)}
             aria-label={s.title}

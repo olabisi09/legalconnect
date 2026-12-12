@@ -1,5 +1,7 @@
 "use client";
 
+import { useState } from "react";
+
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -11,6 +13,12 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useCreateCase } from "@/hooks/features/use-cases";
+import { useConflictChecks } from "@/hooks/features/use-conflicts";
+import { usePermission } from "@/hooks/use-permission";
+import { P } from "@/lib/permissions";
+import { formatDateTimeString } from "@/lib/formatter";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { Label } from "@/components/ui/label";
 import { ENTITY_TYPES, PARTY_TYPES, PRIORITY_LEVELS } from "@/lib/enums";
 import { FormProvider, useFieldArray, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -90,11 +98,23 @@ const emptyParty: CreateCaseValues["parties"][number] = {
 export function CreateCase({
   open,
   onOpenChange,
+  defaultConflictCheckId,
+  onCreated,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** Opened from a cleared conflict check: link the new case to it. */
+  defaultConflictCheckId?: string;
+  onCreated?: (caseId: string) => void;
 }) {
   const createCase = useCreateCase();
+  const { has } = usePermission();
+  // Cleared or overridden checks can be linked to the new case (a firm can require one).
+  const checks = useConflictChecks({ size: 30 }, open && has(P.CONFLICT_CHECK));
+  const usableChecks = (checks.data?.data ?? []).filter(
+    (c) => c.status === "CLEARED" || c.status === "OVERRIDDEN",
+  );
+  const [conflictCheckId, setConflictCheckId] = useState(defaultConflictCheckId ?? "");
 
   const form = useForm<CreateCaseValues>({
     resolver: zodResolver(caseSchema),
@@ -124,12 +144,15 @@ export function CreateCase({
         ...party,
         email: party.email || undefined,
       })),
+      conflictCheckId: conflictCheckId || undefined,
     };
 
     await createCase.mutateAsync(payload, {
-      onSuccess: () => {
+      onSuccess: (created) => {
         form.reset();
+        setConflictCheckId("");
         onOpenChange(false);
+        if (created?.id) onCreated?.(created.id);
       },
     });
   };
@@ -212,6 +235,29 @@ export function CreateCase({
                       placeholder="e.g High, Medium, Low"
                       options={priorityOptions}
                     />
+                    {has(P.CONFLICT_CHECK) ? (
+                      <div className="space-y-1.5">
+                        <Label htmlFor="case-conflict-check">Conflict check</Label>
+                        <NativeSelect
+                          id="case-conflict-check"
+                          className="w-full"
+                          value={conflictCheckId}
+                          onChange={(e) => setConflictCheckId(e.target.value)}
+                        >
+                          <NativeSelectOption value="">None</NativeSelectOption>
+                          {usableChecks.map((c) => (
+                            <NativeSelectOption key={c.id} value={c.id}>
+                              {c.clientName || c.caseTitle || "Check"} ·{" "}
+                              {c.status === "OVERRIDDEN" ? "Overridden" : "Cleared"} ·{" "}
+                              {formatDateTimeString(c.createdAt)}
+                            </NativeSelectOption>
+                          ))}
+                        </NativeSelect>
+                        <p className="text-xs text-muted-foreground">
+                          A cleared or overridden check from Conflict checks. Your firm may require one.
+                        </p>
+                      </div>
+                    ) : null}
                   </div>
 
                   <div className="mt-6 space-y-3">
